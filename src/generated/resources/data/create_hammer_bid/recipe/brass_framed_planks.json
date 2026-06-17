@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "create_hammer_bid:brass_framed_wood"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "create_hammer_bid:brass_framed_planks"
+  }
+}

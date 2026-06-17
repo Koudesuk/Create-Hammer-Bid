@@ -1,0 +1,15 @@
+{
+  "type": "create:cutting",
+  "ingredients": [
+    {
+      "item": "create_hammer_bid:brass_framed_wood"
+    }
+  ],
+  "processing_time": 50,
+  "results": [
+    {
+      "count": 4,
+      "id": "create_hammer_bid:brass_framed_pillar"
+    }
+  ]
+}

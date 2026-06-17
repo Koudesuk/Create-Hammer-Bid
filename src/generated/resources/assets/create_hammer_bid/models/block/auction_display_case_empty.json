@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "elements": [],
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "particle": "create_hammer_bid:block/display_case_small_base_bottom"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "parent": "create_hammer_bid:sold",
+  "criteria": {
+    "0": {
+      "conditions": {
+        "min_amount": 256
+      },
+      "trigger": "create_hammer_bid:sold_item"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancement.create_hammer_bid.cha_ching.desc"
+    },
+    "frame": "challenge",
+    "icon": {
+      "count": 1,
+      "id": "minecraft:gold_ingot"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.create_hammer_bid.cha_ching"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

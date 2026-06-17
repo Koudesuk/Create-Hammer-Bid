@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "create_hammer_bid:block/brass_framed_stairs",
+    "side": "create_hammer_bid:block/brass_framed_stairs",
+    "top": "create_hammer_bid:block/brass_framed_stairs"
+  }
+}

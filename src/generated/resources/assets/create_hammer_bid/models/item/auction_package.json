@@ -1,0 +1,89 @@
+{
+  "parent": "create:item/package_transforms",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "rotation": 270,
+          "texture": "#0",
+          "uv": [
+            3,
+            10.75,
+            6,
+            13.75
+          ]
+        },
+        "east": {
+          "texture": "#0",
+          "uv": [
+            3,
+            0.25,
+            6,
+            2.75
+          ]
+        },
+        "north": {
+          "texture": "#0",
+          "uv": [
+            3,
+            5.25,
+            6,
+            7.75
+          ]
+        },
+        "south": {
+          "texture": "#0",
+          "uv": [
+            6,
+            5.25,
+            3,
+            7.75
+          ]
+        },
+        "up": {
+          "rotation": 180,
+          "texture": "#0",
+          "uv": [
+            3,
+            7.75,
+            6,
+            10.75
+          ]
+        },
+        "west": {
+          "texture": "#0",
+          "uv": [
+            3,
+            2.75,
+            6,
+            5.25
+          ]
+        }
+      },
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "name": "box",
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          8,
+          5,
+          8
+        ]
+      },
+      "to": [
+        14,
+        10,
+        14
+      ]
+    }
+  ],
+  "textures": {
+    "0": "create_hammer_bid:item/package/auction",
+    "particle": "create_hammer_bid:item/package/auction_particle"
+  }
+}

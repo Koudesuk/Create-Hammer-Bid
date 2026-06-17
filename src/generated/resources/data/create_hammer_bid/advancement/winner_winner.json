@@ -1,0 +1,28 @@
+{
+  "parent": "create_hammer_bid:going_once",
+  "criteria": {
+    "0": {
+      "trigger": "create_hammer_bid:won_auction"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancement.create_hammer_bid.winner_winner.desc"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "create_hammer_bid:auction_ticket"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.create_hammer_bid.winner_winner"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

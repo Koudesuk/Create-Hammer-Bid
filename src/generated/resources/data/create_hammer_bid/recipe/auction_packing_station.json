@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "create:brass_casing"
+    },
+    "C": {
+      "item": "create:cardboard"
+    },
+    "S": {
+      "item": "create:brass_sheet"
+    }
+  },
+  "pattern": [
+    "CCC",
+    "SBS"
+  ],
+  "result": {
+    "count": 1,
+    "id": "create_hammer_bid:auction_packing_station"
+  }
+}

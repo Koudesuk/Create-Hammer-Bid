@@ -1,0 +1,134 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "display": {},
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#0",
+          "uv": [
+            4.0,
+            0.0,
+            8.0,
+            4.0
+          ]
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#2",
+          "uv": [
+            0.0,
+            7.0,
+            4.0,
+            8.0
+          ]
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#2",
+          "uv": [
+            4.0,
+            7.0,
+            8.0,
+            8.0
+          ]
+        },
+        "up": {
+          "texture": "#1",
+          "uv": [
+            4.0,
+            4.0,
+            8.0,
+            8.0
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        4.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "cullface": "east",
+          "texture": "#2",
+          "uv": [
+            0.0049939156,
+            3.9992867,
+            4.0,
+            7.0
+          ]
+        },
+        "west": {
+          "texture": "#2",
+          "uv": [
+            4.0,
+            3.9992867,
+            0.0049939156,
+            7.0
+          ]
+        }
+      },
+      "from": [
+        15.98,
+        3.98,
+        0.0
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "north": {
+          "texture": "#2",
+          "uv": [
+            7.995006,
+            3.9992867,
+            4.0,
+            7.0
+          ]
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#2",
+          "uv": [
+            4.0,
+            3.9992867,
+            7.995006,
+            7.0
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        3.98,
+        15.98
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16.0
+      ]
+    }
+  ],
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "0": "create_hammer_bid:block/display_case_medium_base_bottom",
+    "1": "create_hammer_bid:block/display_case_medium_base_top",
+    "2": "create_hammer_bid:block/display_case_medium_side",
+    "3": "create_hammer_bid:block/display_case_medium_top",
+    "particle": "create_hammer_bid:block/display_case_medium_base_bottom"
+  }
+}

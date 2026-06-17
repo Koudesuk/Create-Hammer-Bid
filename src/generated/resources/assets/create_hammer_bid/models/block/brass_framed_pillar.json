@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "create_hammer_bid:block/brass_framed_pillar_top",
+    "side": "create_hammer_bid:block/brass_framed_pillar_side"
+  }
+}

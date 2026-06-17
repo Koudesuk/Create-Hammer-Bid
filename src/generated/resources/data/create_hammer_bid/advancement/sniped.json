@@ -1,0 +1,27 @@
+{
+  "parent": "create_hammer_bid:going_once",
+  "criteria": {
+    "0": {
+      "trigger": "create_hammer_bid:outbid"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancement.create_hammer_bid.sniped.desc"
+    },
+    "icon": {
+      "count": 1,
+      "id": "create_hammer_bid:bidder_paddle"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.create_hammer_bid.sniped"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

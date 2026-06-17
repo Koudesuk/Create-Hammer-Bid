@@ -1,0 +1,34 @@
+{
+  "parent": "create_hammer_bid:winner_winner",
+  "criteria": {
+    "0": {
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hammer_bid:auction_ticket"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancement.create_hammer_bid.golden_ticket.desc"
+    },
+    "icon": {
+      "count": 1,
+      "id": "create_hammer_bid:auction_ticket"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.create_hammer_bid.golden_ticket"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

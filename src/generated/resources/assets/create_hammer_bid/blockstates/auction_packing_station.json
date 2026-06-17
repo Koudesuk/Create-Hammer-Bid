@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "create_hammer_bid:block/auction_packing_station"
+    }
+  }
+}

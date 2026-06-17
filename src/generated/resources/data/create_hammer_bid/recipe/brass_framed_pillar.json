@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "W": {
+      "item": "create_hammer_bid:brass_framed_wood"
+    }
+  },
+  "pattern": [
+    "W",
+    "W"
+  ],
+  "result": {
+    "count": 4,
+    "id": "create_hammer_bid:brass_framed_pillar"
+  }
+}

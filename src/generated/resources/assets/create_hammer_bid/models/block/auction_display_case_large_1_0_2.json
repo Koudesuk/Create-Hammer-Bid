@@ -1,0 +1,90 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#0",
+          "uv": [
+            4.0,
+            0.0,
+            8.0,
+            3.9999998
+          ]
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#2",
+          "uv": [
+            4.0,
+            10.5,
+            8.0,
+            12.0
+          ]
+        },
+        "up": {
+          "texture": "#1",
+          "uv": [
+            4.0,
+            8.0,
+            8.0,
+            12.0
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        6.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "north": {
+          "texture": "#2",
+          "uv": [
+            7.9975033,
+            7.9960766,
+            4.0024967,
+            10.5
+          ]
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#2",
+          "uv": [
+            4.002497,
+            7.9960766,
+            7.9975033,
+            10.5
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        5.9700003,
+        15.970001
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16.0
+      ]
+    }
+  ],
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "0": "create_hammer_bid:block/display_case_large_base_bottom",
+    "1": "create_hammer_bid:block/display_case_large_base_top",
+    "2": "create_hammer_bid:block/display_case_large_side",
+    "3": "create_hammer_bid:block/display_case_large_glass",
+    "particle": "create_hammer_bid:block/display_case_large_base_bottom"
+  }
+}

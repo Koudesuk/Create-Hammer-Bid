@@ -1,0 +1,34 @@
+{
+  "parent": "create_hammer_bid:brass_tacks",
+  "criteria": {
+    "0": {
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hammer_bid:brass_framed_planks"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancement.create_hammer_bid.plank_you.desc"
+    },
+    "icon": {
+      "count": 1,
+      "id": "create_hammer_bid:brass_framed_planks"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.create_hammer_bid.plank_you"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

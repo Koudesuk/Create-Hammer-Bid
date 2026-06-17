@@ -1,0 +1,113 @@
+package com.koudesuk.createhammerbid.registry;
+
+import com.koudesuk.createhammerbid.CreateHammerBid;
+import com.koudesuk.createhammerbid.block.AuctionDisplayBlock;
+import com.koudesuk.createhammerbid.block.AuctionPackingStationBlock;
+import com.koudesuk.createhammerbid.block.ConnectedGlassCasingBlock;
+import com.simibubi.create.content.decoration.encasing.CasingBlock;
+
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.neoforge.registries.DeferredBlock;
+
+public final class ModBlocks {
+    public static final DeferredBlock<AuctionDisplayBlock> AUCTION_DISPLAY_CASE = CreateHammerBid.BLOCKS.registerBlock(
+            "auction_display_case",
+            AuctionDisplayBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .strength(2.0F, 6.0F)
+                    .sound(SoundType.GLASS)
+                    .noOcclusion()
+    );
+
+    public static final DeferredBlock<AuctionPackingStationBlock> AUCTION_PACKING_STATION = CreateHammerBid.BLOCKS.registerBlock(
+            "auction_packing_station",
+            AuctionPackingStationBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .strength(2.0F, 6.0F)
+                    .sound(SoundType.WOOD)
+    );
+
+    public static final DeferredBlock<CasingBlock> BRASS_FRAMED_WOOD = CreateHammerBid.BLOCKS.registerBlock(
+            "brass_framed_wood",
+            CasingBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD)
+                    .strength(2.0F, 6.0F)
+                    .sound(SoundType.WOOD)
+    );
+
+    public static final DeferredBlock<CasingBlock> BRASS_FRAMED_PLANKS = CreateHammerBid.BLOCKS.registerBlock(
+            "brass_framed_planks",
+            CasingBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD)
+                    .strength(2.0F, 6.0F)
+                    .sound(SoundType.WOOD)
+    );
+
+    public static final DeferredBlock<CasingBlock> BRASS_FRAMED_TRIM = CreateHammerBid.BLOCKS.registerBlock(
+            "brass_framed_trim",
+            CasingBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD)
+                    .strength(2.0F, 6.0F)
+                    .sound(SoundType.WOOD)
+    );
+
+    public static final DeferredBlock<CasingBlock> BRASS_FRAMED_PILLAR = CreateHammerBid.BLOCKS.registerBlock(
+            "brass_framed_pillar",
+            CasingBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD)
+                    .strength(2.0F, 6.0F)
+                    .sound(SoundType.WOOD)
+    );
+
+    public static final DeferredBlock<ConnectedGlassCasingBlock> BRASS_FRAMED_GLASS = CreateHammerBid.BLOCKS.registerBlock(
+            "brass_framed_glass",
+            ConnectedGlassCasingBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.NONE)
+                    .strength(0.3F)
+                    .sound(SoundType.GLASS)
+                    .noOcclusion()
+                    .isValidSpawn((state, level, pos, entityType) -> false)
+                    .isRedstoneConductor(ModBlocks::never)
+                    .isSuffocating(ModBlocks::never)
+                    .isViewBlocking(ModBlocks::never)
+    );
+
+    public static final DeferredBlock<StairBlock> BRASS_FRAMED_STAIRS = CreateHammerBid.BLOCKS.registerBlock(
+            "brass_framed_stairs",
+            properties -> new StairBlock(BRASS_FRAMED_WOOD.get().defaultBlockState(), properties),
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD)
+                    .strength(2.0F, 6.0F)
+                    .sound(SoundType.WOOD)
+    );
+
+    public static final DeferredBlock<SlabBlock> BRASS_FRAMED_SLAB = CreateHammerBid.BLOCKS.registerBlock(
+            "brass_framed_slab",
+            SlabBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD)
+                    .strength(2.0F, 6.0F)
+                    .sound(SoundType.WOOD)
+    );
+
+    private ModBlocks() {}
+
+    private static boolean never(BlockState state, BlockGetter level, net.minecraft.core.BlockPos pos) {
+        return false;
+    }
+
+    public static void register() {}
+}

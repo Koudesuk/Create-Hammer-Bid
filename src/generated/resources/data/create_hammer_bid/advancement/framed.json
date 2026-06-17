@@ -1,0 +1,100 @@
+{
+  "parent": "create_hammer_bid:plank_you",
+  "criteria": {
+    "brass_framed_glass": {
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hammer_bid:brass_framed_glass"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "brass_framed_pillar": {
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hammer_bid:brass_framed_pillar"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "brass_framed_planks": {
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hammer_bid:brass_framed_planks"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "brass_framed_slab": {
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hammer_bid:brass_framed_slab"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "brass_framed_stairs": {
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hammer_bid:brass_framed_stairs"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "brass_framed_trim": {
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hammer_bid:brass_framed_trim"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancement.create_hammer_bid.framed.desc"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "create_hammer_bid:brass_framed_trim"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.create_hammer_bid.framed"
+    }
+  },
+  "requirements": [
+    [
+      "brass_framed_planks"
+    ],
+    [
+      "brass_framed_trim"
+    ],
+    [
+      "brass_framed_pillar"
+    ],
+    [
+      "brass_framed_glass"
+    ],
+    [
+      "brass_framed_stairs"
+    ],
+    [
+      "brass_framed_slab"
+    ]
+  ]
+}

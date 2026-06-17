@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "create_hammer_bid:block/brass_framed_slab",
+    "side": "create_hammer_bid:block/brass_framed_slab",
+    "top": "create_hammer_bid:block/brass_framed_slab"
+  }
+}

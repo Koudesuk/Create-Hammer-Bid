@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "create_hammer_bid:block/brass_framed_slab"
+    },
+    "type=double": {
+      "model": "create_hammer_bid:block/brass_framed_slab_double"
+    },
+    "type=top": {
+      "model": "create_hammer_bid:block/brass_framed_slab_top"
+    }
+  }
+}

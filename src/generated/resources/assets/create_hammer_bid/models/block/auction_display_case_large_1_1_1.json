@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "elements": [],
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "0": "create_hammer_bid:block/display_case_large_base_bottom",
+    "1": "create_hammer_bid:block/display_case_large_base_top",
+    "2": "create_hammer_bid:block/display_case_large_side",
+    "3": "create_hammer_bid:block/display_case_large_glass",
+    "particle": "create_hammer_bid:block/display_case_large_base_bottom"
+  }
+}

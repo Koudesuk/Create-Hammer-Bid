@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "create_hammer_bid:brass_framed_wood",
+    "create_hammer_bid:brass_framed_planks",
+    "create_hammer_bid:brass_framed_trim",
+    "create_hammer_bid:brass_framed_pillar",
+    "create_hammer_bid:brass_framed_stairs",
+    "create_hammer_bid:brass_framed_slab"
+  ]
+}

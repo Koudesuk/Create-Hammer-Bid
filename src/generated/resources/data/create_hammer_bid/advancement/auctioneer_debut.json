@@ -1,0 +1,27 @@
+{
+  "parent": "create_hammer_bid:fine_print",
+  "criteria": {
+    "0": {
+      "trigger": "create_hammer_bid:started_auction"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancement.create_hammer_bid.auctioneer_debut.desc"
+    },
+    "icon": {
+      "count": 1,
+      "id": "create_hammer_bid:auction_display_case"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.create_hammer_bid.auctioneer_debut"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "create_hammer_bid:block/brass_framed_slab"
+  }
+}

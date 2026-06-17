@@ -1,0 +1,87 @@
+{
+	"format_version": "1.9.0",
+	"credit": "Made with Blockbench",
+	"texture_size": [64, 64],
+	"textures": {
+		"0": "display_case_large_base_bottom",
+		"1": "display_case_large_base_top",
+		"2": "display_case_large_side",
+		"3": "display_case_large_glass",
+		"particle": "display_case_large_base_bottom"
+	},
+	"elements": [
+		{
+			"name": "Bottom",
+			"from": [0, 0, 0],
+			"to": [16, 2, 16],
+			"faces": {
+				"north": {"uv": [0, 10.5, 12, 12], "texture": "#2"},
+				"east": {"uv": [0, 10.5, 12, 12], "texture": "#2"},
+				"south": {"uv": [0, 10.5, 12, 12], "texture": "#2"},
+				"west": {"uv": [0, 10.5, 12, 12], "texture": "#2"},
+				"up": {"uv": [0, 0, 12, 12], "texture": "#1"},
+				"down": {"uv": [0, 0, 12, 12], "texture": "#0"}
+			}
+		},
+		{
+			"name": "side_pane",
+			"from": [-0.01, 1.99, -0.01],
+			"to": [0.01, 16.01, 16.01],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0.5, 8.5, 8]},
+			"faces": {
+				"east": {"uv": [12, 0, 0, 10.5], "texture": "#2"},
+				"west": {"uv": [0, 0, 12, 10.5], "texture": "#2"}
+			}
+		},
+		{
+			"name": "side_pane",
+			"from": [15.99, 1.99, -0.01],
+			"to": [16.01, 16.01, 16.01],
+			"rotation": {"angle": 0, "axis": "y", "origin": [15, 2, 0]},
+			"faces": {
+				"east": {"uv": [0, 0, 12, 10.5], "texture": "#2"},
+				"west": {"uv": [12, 0, 0, 10.5], "texture": "#2"}
+			}
+		},
+		{
+			"name": "side_pane",
+			"from": [-0.01, 1.99, -0.01],
+			"to": [16.01, 16.01, 0.01],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 2, 0]},
+			"faces": {
+				"north": {"uv": [0, 0, 12, 10.5], "texture": "#2"},
+				"south": {"uv": [12, 0, 0, 10.5], "texture": "#2"}
+			}
+		},
+		{
+			"name": "side_pane",
+			"from": [-0.01, 1.99, 15.99],
+			"to": [16.01, 16.01, 16.01],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 2, 15]},
+			"faces": {
+				"north": {"uv": [12, 0, 0, 10.5], "texture": "#2"},
+				"south": {"uv": [0, 0, 12, 10.5], "texture": "#2"}
+			}
+		},
+		{
+			"name": "top_pane",
+			"from": [-0.01, 15.99, -0.01],
+			"to": [16.01, 16.01, 16.01],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 15, 0]},
+			"faces": {
+				"up": {"uv": [0, 0, 12, 12], "texture": "#3"},
+				"down": {"uv": [0, 12, 12, 0], "texture": "#3"}
+			}
+		}
+	],
+	"groups": [
+		0,
+		{
+			"name": "Frame",
+			"origin": [8, 8, 8],
+			"scope": 0,
+			"color": 0,
+			"children": [1, 2, 3, 4, 5]
+		}
+	]
+}

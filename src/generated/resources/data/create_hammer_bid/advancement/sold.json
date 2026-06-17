@@ -1,0 +1,28 @@
+{
+  "parent": "create_hammer_bid:auctioneer_debut",
+  "criteria": {
+    "0": {
+      "trigger": "create_hammer_bid:sold_item"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancement.create_hammer_bid.sold.desc"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "create_hammer_bid:auction_packing_station"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.create_hammer_bid.sold"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}
