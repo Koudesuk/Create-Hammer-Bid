@@ -1,0 +1,58 @@
+name: Release
+
+# Push a version tag to cut a release, e.g.
+#   git tag v1.1.0
+#   git push origin v1.1.0
+# The tag's version (without the leading "v") must match mod_version in gradle.properties,
+# ignoring the "+mc..." build metadata (so v1.1.0 matches mod_version 1.1.0+mc1.21.1).
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Verify tag matches mod_version
+        run: |
+          mod_version="$(grep '^mod_version=' gradle.properties | cut -d'=' -f2)"
+          mod_base="${mod_version%%+*}"
+          tag_version="${GITHUB_REF_NAME#v}"
+          echo "tag=${tag_version} mod_version=${mod_version} (base=${mod_base})"
+          if [ "$tag_version" != "$mod_base" ]; then
+            echo "::error::Tag '${GITHUB_REF_NAME}' does not match mod_version '${mod_version}'. Bump mod_version in gradle.properties or fix the tag."
+            exit 1
+          fi
+
+      - name: Build with Gradle
+        run: ./gradlew build
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Create: Hammer & Bid ${{ github.ref_name }}"
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: build/libs/*.jar

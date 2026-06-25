@@ -1,0 +1,27 @@
+{
+  "parent": "create_hammer_bid:setting_the_stage",
+  "criteria": {
+    "0": {
+      "trigger": "create_hammer_bid:dyed_drapery"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancement.create_hammer_bid.dye_another_day.desc"
+    },
+    "icon": {
+      "count": 1,
+      "id": "minecraft:cyan_dye"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.create_hammer_bid.dye_another_day"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

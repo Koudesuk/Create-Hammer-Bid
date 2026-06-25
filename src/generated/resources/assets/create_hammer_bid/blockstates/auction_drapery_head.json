@@ -1,0 +1,9 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "create_hammer_bid:block/auction_drapery_invisible"
+      }
+    }
+  ]
+}

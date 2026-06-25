@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "create_hammer_bid:auction_drapery_4_wide",
+    "create_hammer_bid:auction_drapery_6_wide",
+    "create_hammer_bid:auction_drapery_8_wide",
+    "create_hammer_bid:auction_drapery_10_wide",
+    "create_hammer_bid:auction_drapery_12_wide",
+    "create_hammer_bid:auction_drapery_14_wide"
+  ]
+}

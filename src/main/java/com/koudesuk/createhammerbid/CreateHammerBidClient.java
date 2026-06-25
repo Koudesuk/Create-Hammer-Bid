@@ -1,6 +1,7 @@
 package com.koudesuk.createhammerbid;
 
 import com.koudesuk.createhammerbid.client.AuctionDisplayRenderer;
+import com.koudesuk.createhammerbid.client.DraperyRenderer;
 import com.koudesuk.createhammerbid.client.ModConnectedTextures;
 import com.koudesuk.createhammerbid.client.ModPackagePartials;
 import com.koudesuk.createhammerbid.client.ModSpriteShifts;
@@ -67,6 +68,7 @@ public class CreateHammerBidClient {
     @SubscribeEvent
     static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.AUCTION_DISPLAY_CASE.get(), AuctionDisplayRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.DRAPERY_CONTROLLER.get(), DraperyRenderer::new);
     }
 
     @SubscribeEvent

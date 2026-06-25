@@ -1,5 +1,6 @@
 package com.koudesuk.createhammerbid.ponder;
 
+import com.koudesuk.createhammerbid.blockentity.DraperyControllerBE;
 import com.koudesuk.createhammerbid.registry.ModItems;
 import com.simibubi.create.content.logistics.box.PackageEntity;
 
@@ -10,7 +11,9 @@ import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.createmod.ponder.api.scene.Selection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /**
  * Ponder storyboards. Text is written inline for ponder's editing mode; the shipped lang files
@@ -212,6 +215,98 @@ public class AuctionPonderScenes {
                 .pointAt(util.vector().centerOf(2, 1, 2))
                 .text("The Auction Ticket handed out after the sale serves as the receipt of the purchase");
         scene.idle(120);
+
+        scene.markAsFinished();
+    }
+
+    public static void draperySetup(SceneBuilder scene, SceneBuildingUtil util) {
+        scene.title("drapery_setup", "Hanging an Auction Drapery");
+        scene.configureBasePlate(0, 0, 7);
+        scene.world().showSection(util.select().layer(0), Direction.UP);
+        scene.idle(10);
+
+        Selection rail = util.select().fromTo(0, 5, 3, 5, 5, 3);
+        Selection carriages = util.select().fromTo(2, 4, 3, 3, 4, 3);
+        BlockPos railTip = util.grid().at(0, 5, 3);
+        BlockPos leftCarriage = util.grid().at(2, 4, 3);
+        BlockPos curtainMid = util.grid().at(2, 2, 3);
+
+        scene.world().showSection(rail, Direction.DOWN);
+        scene.idle(10);
+        scene.world().showSection(carriages, Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(120)
+                .attachKeyFrame()
+                .pointAt(util.vector().topOf(railTip))
+                .text("Mount two downward Gantry Carriages on a Gantry Shaft rail whose two halves run outward in opposite directions");
+        scene.idle(130);
+
+        scene.overlay().showControls(util.vector().blockSurface(leftCarriage, Direction.DOWN), Pointing.UP, 80)
+                .rightClick()
+                .withItem(new ItemStack(ModItems.AUCTION_DRAPERY_4_WIDE.get()));
+        scene.overlay().showText(120)
+                .attachKeyFrame()
+                .pointAt(util.vector().blockSurface(leftCarriage, Direction.DOWN))
+                .text("Right-click the underside of a carriage with a Drapery Kit. One click hangs the whole curtain, as wide as the kit");
+        scene.idle(130);
+
+        scene.world().showSection(util.select().position(1, 1, 3), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(110)
+                .pointAt(util.vector().centerOf(2, 2, 3))
+                .text("The curtain drops from the carriages down to the first obstruction, so its height fits the gap on its own");
+        scene.idle(120);
+
+        scene.overlay().showText(120)
+                .attachKeyFrame()
+                .colored(PonderPalette.GREEN)
+                .pointAt(util.vector().topOf(leftCarriage))
+                .text("Power the Gantry to slide the carriages apart and the curtain parts down the middle. Reverse it to draw the curtain closed");
+        scene.idle(130);
+
+        scene.overlay().showText(110)
+                .colored(PonderPalette.RED)
+                .pointAt(util.vector().centerOf(curtainMid))
+                .text("Break the curtain to get the kit back. It remembers both its colour and its width");
+        scene.idle(120);
+
+        scene.markAsFinished();
+    }
+
+    public static void draperyColor(SceneBuilder scene, SceneBuildingUtil util) {
+        scene.title("drapery_color", "Recolouring an Auction Drapery");
+        scene.configureBasePlate(0, 0, 7);
+        scene.world().showSection(util.select().layer(0), Direction.UP);
+        scene.idle(10);
+
+        BlockPos controllerPos = util.grid().at(1, 1, 3);
+        BlockPos curtainMid = util.grid().at(2, 2, 3);
+        Selection above = util.select().fromTo(0, 4, 3, 5, 5, 3).add(util.select().position(1, 1, 3));
+
+        scene.world().showSection(above, Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(100)
+                .attachKeyFrame()
+                .pointAt(util.vector().centerOf(curtainMid))
+                .text("Every Drapery starts out white, but it does not have to stay that way");
+        scene.idle(110);
+
+        scene.overlay().showControls(util.vector().blockSurface(curtainMid, Direction.SOUTH), Pointing.UP, 80)
+                .rightClick()
+                .withItem(new ItemStack(Items.CYAN_DYE));
+        scene.overlay().showText(110)
+                .attachKeyFrame()
+                .pointAt(util.vector().blockSurface(curtainMid, Direction.SOUTH))
+                .text("Right-click the hung curtain with any of the 16 dyes to recolour it on the spot");
+        scene.idle(45);
+        scene.world().modifyBlockEntity(controllerPos, DraperyControllerBE.class, be -> be.setColor(DyeColor.CYAN));
+        scene.idle(75);
+
+        scene.overlay().showText(120)
+                .colored(PonderPalette.GREEN)
+                .pointAt(util.vector().centerOf(curtainMid))
+                .text("That costs just the one dye. Take the curtain down and its kit keeps the new colour for next time");
+        scene.idle(130);
 
         scene.markAsFinished();
     }

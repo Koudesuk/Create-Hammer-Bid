@@ -3,6 +3,8 @@ package com.koudesuk.createhammerbid.registry;
 import com.koudesuk.createhammerbid.CreateHammerBid;
 import com.koudesuk.createhammerbid.blockentity.AuctionDisplayBE;
 import com.koudesuk.createhammerbid.blockentity.AuctionPackingStationBE;
+import com.koudesuk.createhammerbid.blockentity.DraperyControllerBE;
+import com.koudesuk.createhammerbid.blockentity.DraperyHeadBE;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -20,6 +22,16 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AuctionPackingStationBE>> AUCTION_PACKING_STATION =
             BLOCK_ENTITIES.register("auction_packing_station",
                     () -> BlockEntityType.Builder.of(AuctionPackingStationBE::new, ModBlocks.AUCTION_PACKING_STATION.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DraperyControllerBE>> DRAPERY_CONTROLLER =
+            BLOCK_ENTITIES.register("auction_drapery_controller",
+                    () -> BlockEntityType.Builder.of(DraperyControllerBE::new,
+                            ModBlocks.DRAPERY_CONTROLLER.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DraperyHeadBE>> DRAPERY_HEAD =
+            BLOCK_ENTITIES.register("auction_drapery_head",
+                    () -> BlockEntityType.Builder.of(DraperyHeadBE::new,
+                            ModBlocks.DRAPERY_HEAD.get()).build(null));
 
     private ModBlockEntities() {}
 

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "E": {
+      "item": "create:electron_tube"
+    },
+    "F": {
+      "item": "create_hammer_bid:drapery_fabric"
+    },
+    "T": {
+      "item": "minecraft:string"
+    },
+    "W": {
+      "tag": "minecraft:wool"
+    }
+  },
+  "pattern": [
+    "TBT",
+    "WEW",
+    "FWF"
+  ],
+  "result": {
+    "id": "create_hammer_bid:auction_drapery_4_wide"
+  }
+}

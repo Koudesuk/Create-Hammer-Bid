@@ -4,12 +4,14 @@ import org.slf4j.Logger;
 
 import com.koudesuk.createhammerbid.auction.AuctionManager;
 import com.koudesuk.createhammerbid.data.ModDataGenerators;
+import com.koudesuk.createhammerbid.compat.DraperyHeadMovementBehaviour;
 import com.koudesuk.createhammerbid.registry.ModBlocks;
 import com.koudesuk.createhammerbid.registry.ModBlockEntities;
 import com.koudesuk.createhammerbid.registry.ModCapabilities;
 import com.koudesuk.createhammerbid.registry.ModDataComponents;
 import com.koudesuk.createhammerbid.registry.ModDisplaySources;
 import com.simibubi.create.api.behaviour.display.DisplaySource;
+import com.simibubi.create.api.behaviour.movement.MovementBehaviour;
 import com.koudesuk.createhammerbid.registry.ModItems;
 import com.koudesuk.createhammerbid.registry.ModMenus;
 import com.koudesuk.createhammerbid.registry.ModPackets;
@@ -61,6 +63,13 @@ public class CreateHammerBid {
                 output.accept(ModItems.BRASS_FRAMED_GLASS.get());
                 output.accept(ModItems.BRASS_FRAMED_STAIRS.get());
                 output.accept(ModItems.BRASS_FRAMED_SLAB.get());
+                output.accept(ModItems.DRAPERY_FABRIC.get());
+                output.accept(ModItems.AUCTION_DRAPERY_4_WIDE.get());
+                output.accept(ModItems.AUCTION_DRAPERY_6_WIDE.get());
+                output.accept(ModItems.AUCTION_DRAPERY_8_WIDE.get());
+                output.accept(ModItems.AUCTION_DRAPERY_10_WIDE.get());
+                output.accept(ModItems.AUCTION_DRAPERY_12_WIDE.get());
+                output.accept(ModItems.AUCTION_DRAPERY_14_WIDE.get());
                 output.accept(ModItems.AUCTIONEER_LEDGER.get());
                 output.accept(ModItems.BIDDER_PADDLE.get());
                 output.accept(ModItems.VAULT_ACCOUNT_CARD.get());
@@ -120,8 +129,11 @@ public class CreateHammerBid {
     private void commonSetup(FMLCommonSetupEvent event) {
         // Attach our display source to the display case so Display Links list "Auction Status".
         // BY_BLOCK_ENTITY is a plain registry map - mutate it on the main thread only.
-        event.enqueueWork(() -> DisplaySource.BY_BLOCK_ENTITY.add(
-                ModBlockEntities.AUCTION_DISPLAY_CASE.get(), ModDisplaySources.AUCTION_STATUS.get()));
+        event.enqueueWork(() -> {
+            DisplaySource.BY_BLOCK_ENTITY.add(
+                    ModBlockEntities.AUCTION_DISPLAY_CASE.get(), ModDisplaySources.AUCTION_STATUS.get());
+            MovementBehaviour.REGISTRY.register(ModBlocks.DRAPERY_HEAD.get(), new DraperyHeadMovementBehaviour());
+        });
     }
 
     /** Drives auction expiry; the manager throttles itself to one pass per second. */

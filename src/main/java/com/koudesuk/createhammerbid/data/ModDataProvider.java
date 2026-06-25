@@ -51,6 +51,18 @@ public class ModDataProvider implements DataProvider {
             "auctioneer_ledger", "bidder_paddle", "vault_account_card", "auction_ticket"
     };
 
+    private static final String[] DRAPERY_INTERNAL_BLOCKS = {
+            "auction_drapery_controller", "auction_drapery_part", "auction_drapery_head"
+    };
+    private static final GeneratedDraperyKitItem[] DRAPERY_KIT_ITEMS = {
+            new GeneratedDraperyKitItem("auction_drapery_4_wide", "auction_drapery_kit_4"),
+            new GeneratedDraperyKitItem("auction_drapery_6_wide", "auction_drapery_kit_6"),
+            new GeneratedDraperyKitItem("auction_drapery_8_wide", "auction_drapery_kit_8"),
+            new GeneratedDraperyKitItem("auction_drapery_10_wide", "auction_drapery_kit_10"),
+            new GeneratedDraperyKitItem("auction_drapery_12_wide", "auction_drapery_kit_12"),
+            new GeneratedDraperyKitItem("auction_drapery_14_wide", "auction_drapery_kit_14")
+    };
+
     /** Simple cube blocks with matching block item and drop-self loot. Add future same-shape blocks here. */
     private static final GeneratedCubeBlock[] GENERATED_CUBE_BLOCKS = {
             new GeneratedCubeBlock("brass_framed_wood", "brass_framed_wood"),
@@ -81,6 +93,10 @@ public class ModDataProvider implements DataProvider {
             "auction_display_case", "auction_packing_station",
             "brass_framed_wood", "brass_framed_planks", "brass_framed_trim", "brass_framed_pillar",
             "brass_framed_glass", "brass_framed_stairs", "brass_framed_slab"
+    };
+    /** Empty-collision blocks that contraptions must still pick up (Create leaves them behind otherwise). */
+    private static final String[] MOVABLE_EMPTY_COLLIDER_BLOCKS = {
+            "auction_drapery_head"
     };
     private static final String[] CREATE_CASING_BLOCKS = {
             "brass_framed_wood", "brass_framed_planks", "brass_framed_trim", "brass_framed_pillar",
@@ -173,9 +189,12 @@ public class ModDataProvider implements DataProvider {
             for (GeneratedSlabBlock block : GENERATED_SLAB_BLOCKS)
                 addGeneratedSlabBlockResources(futures, cachedOutput, block);
 
+            addDraperyResources(futures, cachedOutput);
+
             futures.add(savePonderStructure(cachedOutput, "auction_basics", createAuctionBasicsStructure()));
             futures.add(savePonderStructure(cachedOutput, "vault_card", createVaultCardStructure()));
             futures.add(savePonderStructure(cachedOutput, "auction_package", ponderStructure()));
+            futures.add(savePonderStructure(cachedOutput, "drapery", createDraperyStructure()));
         }
 
         if (includeServer) {
@@ -190,6 +209,9 @@ public class ModDataProvider implements DataProvider {
             for (GeneratedSlabBlock block : GENERATED_SLAB_BLOCKS)
                 futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "loot_table/blocks/" + block.name() + ".json",
                         createDropSelfLootTable(block.name())));
+            for (String block : DRAPERY_INTERNAL_BLOCKS)
+                futures.add(saveData(cachedOutput, CreateHammerBid.MODID,
+                        "loot_table/blocks/" + block + ".json", EMPTY_BLOCK_LOOT_TABLE));
             futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "recipe/auction_packing_station.json", AUCTION_PACKING_STATION_RECIPE));
             futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "recipe/item_application/brass_framed_wood_from_logs.json",
                     createItemApplicationRecipe(tagIngredient(CreateHammerBid.MODID + ":unstripped_logs"),
@@ -225,6 +247,12 @@ public class ModDataProvider implements DataProvider {
             futures.add(saveData(cachedOutput, "create", "tags/block/wrench_pickup.json", createTag(WRENCH_PICKUP_BLOCKS)));
             futures.add(saveData(cachedOutput, "create", "tags/block/casing.json", createTag(CREATE_CASING_BLOCKS)));
             futures.add(saveData(cachedOutput, "create", "tags/item/casing.json", createTag(CREATE_CASING_BLOCKS)));
+            // The pull head has an empty collision shape, so Create's contraption assembly treats it as
+            // "movement not necessary" and leaves it behind when a Gantry Carriage assembles. Tagging it
+            // movable_empty_collider (the same channel Create uses for cobwebs/vines) lets the carriage
+            // carry it, which is what the open/close animation tracking relies on.
+            futures.add(saveData(cachedOutput, "create", "tags/block/movable_empty_collider.json",
+                    createTag(MOVABLE_EMPTY_COLLIDER_BLOCKS)));
             futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "tags/item/unstripped_logs.json", createRawTag(UNSTRIPPED_LOG_ITEMS)));
             futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "recipe/auction_display_case.json", AUCTION_DISPLAY_CASE_RECIPE));
             futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "recipe/auctioneer_ledger.json", AUCTIONEER_LEDGER_RECIPE));
@@ -233,6 +261,9 @@ public class ModDataProvider implements DataProvider {
             // Auction tickets are deliberately not craftable; settlements are their only source.
             // Auction packages are not craftable either - they only come out of a Packing Station.
             futures.add(saveData(cachedOutput, "create", "tags/item/packages.json", AUCTION_PACKAGE_PACKAGES_TAG));
+            futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "tags/item/drapery_kits.json",
+                    createTag(DRAPERY_KIT_NAMES)));
+            addDraperyRecipes(futures, cachedOutput);
 
             addAdvancements(futures, cachedOutput);
         }
@@ -259,6 +290,59 @@ public class ModDataProvider implements DataProvider {
     /** 5x5 brass casing base plate with a single Item Vault at (2,1,2). */
     private static CompoundTag createVaultCardStructure() {
         return ponderStructure(blockEntry(2, 1, 2, 3));
+    }
+
+    /**
+     * Drapery scene: a 7x7 brass casing floor, a two-halved Gantry Shaft rail carrying two
+     * downward Gantry Carriages, and a closed 4-wide x 3-tall white Drapery hanging beneath them.
+     * The curtain is just the controller block carrying baked block-entity data - its renderer
+     * draws the cloth in the block's local space, so no part/head blocks are needed and (being a
+     * client world) the controller never self-destructs over the missing rectangle.
+     */
+    private static CompoundTag createDraperyStructure() {
+        CompoundTag root = new CompoundTag();
+        root.put("size", intList(7, 6, 7));
+        root.put("entities", new ListTag());
+
+        ListTag palette = new ListTag();
+        palette.add(paletteEntry("create:brass_casing"));                                          // 0
+        palette.add(paletteEntryWithProps("create:gantry_shaft", "facing", "west"));               // 1
+        palette.add(paletteEntryWithProps("create:gantry_shaft", "facing", "east"));               // 2
+        palette.add(paletteEntryWithProps("create:gantry_carriage", "facing", "down"));            // 3
+        palette.add(paletteEntryWithProps("create_hammer_bid:auction_drapery_controller",
+                "facing", "south"));                                                               // 4
+        root.put("palette", palette);
+
+        ListTag blocks = new ListTag();
+        // 7x7 brass casing floor.
+        for (int x = 0; x < 7; x++)
+            for (int z = 0; z < 7; z++)
+                blocks.add(blockEntry(x, 0, z, 0));
+        // Gantry rail at y=5, z=3: the two halves run outward in opposite directions from the centre.
+        for (int x = 0; x <= 2; x++)
+            blocks.add(blockEntry(x, 5, 3, 1));
+        for (int x = 3; x <= 5; x++)
+            blocks.add(blockEntry(x, 5, 3, 2));
+        // Two downward carriages at y=4, z=3 (each needs the shaft directly above it to survive).
+        blocks.add(blockEntry(2, 4, 3, 3));
+        blocks.add(blockEntry(3, 4, 3, 3));
+        // Controller at the curtain's bottom-left corner; the renderer spreads the cloth east (x 1->5)
+        // and up (y 1->4), placing it directly under the two carriages.
+        blocks.add(blockEntryWithNbt(1, 1, 3, 4, draperyControllerNbt(4, 3, 0)));
+        root.put("blocks", blocks);
+
+        root.putInt("DataVersion", 3955); // 1.21.1
+        return root;
+    }
+
+    private static CompoundTag draperyControllerNbt(int width, int height, int colorId) {
+        CompoundTag nbt = new CompoundTag();
+        nbt.putString("id", CreateHammerBid.MODID + ":auction_drapery_controller");
+        nbt.putInt("Width", width);
+        nbt.putInt("Height", height);
+        nbt.putInt("Color", colorId);
+        nbt.putBoolean("Initialized", true);
+        return nbt;
     }
 
     /** 5x2x5 structure with a brass casing floor (palette 0) plus the given y=1 blocks. */
@@ -292,10 +376,28 @@ public class ModDataProvider implements DataProvider {
         return tag;
     }
 
+    /** Palette entry carrying blockstate properties as key/value string pairs. Unspecified properties
+     * fall back to the block's defaults when the structure is loaded. */
+    private static CompoundTag paletteEntryWithProps(String blockId, String... properties) {
+        CompoundTag tag = paletteEntry(blockId);
+        CompoundTag props = new CompoundTag();
+        for (int i = 0; i + 1 < properties.length; i += 2)
+            props.putString(properties[i], properties[i + 1]);
+        tag.put("Properties", props);
+        return tag;
+    }
+
     private static CompoundTag blockEntry(int x, int y, int z, int state) {
         CompoundTag tag = new CompoundTag();
         tag.put("pos", intList(x, y, z));
         tag.putInt("state", state);
+        return tag;
+    }
+
+    /** Block entry carrying baked block-entity data (the "nbt" compound includes the BE "id"). */
+    private static CompoundTag blockEntryWithNbt(int x, int y, int z, int state, CompoundTag nbt) {
+        CompoundTag tag = blockEntry(x, y, z, state);
+        tag.put("nbt", nbt);
         return tag;
     }
 
@@ -358,6 +460,12 @@ public class ModDataProvider implements DataProvider {
             "brass_framed_glass", "brass_framed_stairs", "brass_framed_slab"
     };
 
+    /** Every Drapery Kit width, used for both the item tag and the "Material World" collect-all goal. */
+    private static final String[] DRAPERY_KIT_NAMES = {
+            "auction_drapery_4_wide", "auction_drapery_6_wide", "auction_drapery_8_wide",
+            "auction_drapery_10_wide", "auction_drapery_12_wide", "auction_drapery_14_wide"
+    };
+
     private void addAdvancements(List<CompletableFuture<?>> futures, CachedOutput cachedOutput) {
         // --- root + building / material branch ---
         adv(futures, cachedOutput, "root", null, modItemId("auction_display_case"), "task", true,
@@ -400,6 +508,16 @@ public class ModDataProvider implements DataProvider {
                 single(inventoryItem(modItemId("auction_package"))));
         adv(futures, cachedOutput, "big_spender", "winner_winner", "minecraft:diamond", "challenge", false,
                 single(valueTrigger(CreateHammerBid.MODID + ":won_auction", 1024)));
+
+        // --- drapery branch ---
+        adv(futures, cachedOutput, "drape_expectations", "root", modItemId("auction_drapery_4_wide"), "task", false,
+                single(inventoryItem("#" + CreateHammerBid.MODID + ":drapery_kits")));
+        adv(futures, cachedOutput, "setting_the_stage", "drape_expectations", modItemId("auction_drapery_8_wide"),
+                "task", false, single(simpleTrigger(CreateHammerBid.MODID + ":placed_drapery")));
+        adv(futures, cachedOutput, "dye_another_day", "setting_the_stage", "minecraft:cyan_dye", "task", false,
+                single(simpleTrigger(CreateHammerBid.MODID + ":dyed_drapery")));
+        adv(futures, cachedOutput, "material_world", "drape_expectations", modItemId("auction_drapery_14_wide"),
+                "goal", false, allItems(DRAPERY_KIT_NAMES));
     }
 
     private void adv(List<CompletableFuture<?>> futures, CachedOutput cachedOutput, String name, String parent,
@@ -498,6 +616,59 @@ public class ModDataProvider implements DataProvider {
                 createCubeBlockModel(block)));
         futures.add(saveResource(cachedOutput, "models/item/" + block.name() + ".json",
                 createBlockItemModel(block.name())));
+    }
+
+    private void addDraperyResources(List<CompletableFuture<?>> futures, CachedOutput cachedOutput) {
+        futures.add(saveResource(cachedOutput, "models/block/auction_drapery_invisible.json",
+                JsonParser.parseString(DRAPERY_INVISIBLE_MODEL)));
+        for (String block : DRAPERY_INTERNAL_BLOCKS) {
+            futures.add(saveResource(cachedOutput, "blockstates/" + block + ".json",
+                    JsonParser.parseString(DRAPERY_BLOCKSTATE)));
+        }
+        for (GeneratedDraperyKitItem item : DRAPERY_KIT_ITEMS) {
+            futures.add(saveResource(cachedOutput, "models/item/" + item.id() + ".json",
+                    createItemModelFromTemplate(item.template())));
+        }
+        futures.add(saveResource(cachedOutput, "models/item/drapery_fabric.json",
+                createGeneratedItemModel("drapery_fabric")));
+    }
+
+    private void addDraperyRecipes(List<CompletableFuture<?>> futures, CachedOutput cachedOutput) {
+        // Drapery Fabric: two wool of any colour, in any arrangement.
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "recipe/drapery_fabric.json",
+                createShapelessCraftingRecipe(modItemId("drapery_fabric"), 1,
+                        tagIngredient("minecraft:wool"), tagIngredient("minecraft:wool"))));
+
+        // 4-wide kit: the base recipe woven from raw materials.
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "recipe/auction_drapery_4_wide.json",
+                createShapedRecipe(new String[] { "TBT", "WEW", "FWF" },
+                        recipeKeys(
+                                "T", itemIngredient("minecraft:string"),
+                                "B", itemIngredient("create:brass_sheet"),
+                                "W", tagIngredient("minecraft:wool"),
+                                "E", itemIngredient("create:electron_tube"),
+                                "F", itemIngredient(modItemId("drapery_fabric"))),
+                        modItemId("auction_drapery_4_wide"), 1)));
+
+        // Every wider kit wraps the previous width in a ring of eight Drapery Fabric.
+        for (int width : new int[] { 6, 8, 10, 12, 14 }) {
+            futures.add(saveData(cachedOutput, CreateHammerBid.MODID,
+                    "recipe/auction_drapery_" + width + "_wide.json",
+                    createShapedRecipe(new String[] { "FFF", "FCF", "FFF" },
+                            recipeKeys(
+                                    "F", itemIngredient(modItemId("drapery_fabric")),
+                                    "C", itemIngredient(modItemId("auction_drapery_" + (width - 2) + "_wide"))),
+                            modItemId("auction_drapery_" + width + "_wide"), 1)));
+        }
+    }
+
+    private static JsonObject createGeneratedItemModel(String name) {
+        JsonObject root = new JsonObject();
+        root.addProperty("parent", "minecraft:item/generated");
+        JsonObject textures = new JsonObject();
+        textures.addProperty("layer0", CreateHammerBid.MODID + ":item/" + name);
+        root.add("textures", textures);
+        return root;
     }
 
     private void addGeneratedStairBlockResources(List<CompletableFuture<?>> futures, CachedOutput cachedOutput,
@@ -850,6 +1021,29 @@ public class ModDataProvider implements DataProvider {
         return root.toString();
     }
 
+    /** Shaped recipe with several distinct keys (the single-key helper above can't express those). */
+    private static String createShapedRecipe(String[] pattern, JsonObject keys, String output, int count) {
+        JsonObject root = new JsonObject();
+        JsonArray patternArray = new JsonArray();
+
+        root.addProperty("type", "minecraft:crafting_shaped");
+        root.addProperty("category", "building");
+        for (String row : pattern)
+            patternArray.add(row);
+        root.add("pattern", patternArray);
+        root.add("key", keys);
+        root.add("result", recipeResult(output, count));
+        return root.toString();
+    }
+
+    /** Builds a shaped recipe key map from alternating symbol/ingredient arguments. */
+    private static JsonObject recipeKeys(Object... symbolIngredientPairs) {
+        JsonObject keys = new JsonObject();
+        for (int i = 0; i + 1 < symbolIngredientPairs.length; i += 2)
+            keys.add((String) symbolIngredientPairs[i], (JsonObject) symbolIngredientPairs[i + 1]);
+        return keys;
+    }
+
     private static JsonObject itemIngredient(String item) {
         JsonObject ingredient = new JsonObject();
         ingredient.addProperty("item", item);
@@ -1006,8 +1200,13 @@ public class ModDataProvider implements DataProvider {
         JsonObject textures = new JsonObject();
         for (String key : sourceTextures.keySet()) {
             String texture = sourceTextures.get(key).getAsString();
-            if (!texture.contains(":") && !texture.startsWith("#"))
+            if (!texture.contains(":") && !texture.startsWith("#")) {
+                if (texture.startsWith("items/"))
+                    texture = texture.substring("items/".length());
+                else if (texture.startsWith("item/"))
+                    texture = texture.substring("item/".length());
                 texture = CreateHammerBid.MODID + ":item/" + texture;
+            }
             textures.addProperty(key, texture);
         }
         return textures;
@@ -1271,6 +1470,8 @@ public class ModDataProvider implements DataProvider {
 
     private record GeneratedSlabBlock(String name, String texture) {}
 
+    private record GeneratedDraperyKitItem(String id, String template) {}
+
     private record FaceMapping(int normalAxis, boolean negative, int uAxis, int vAxis, boolean uReversed, boolean vReversed) {
         private static FaceMapping forDirection(String direction) {
             return switch (direction) {
@@ -1304,6 +1505,29 @@ public class ModDataProvider implements DataProvider {
                   ]
                 }
               ]
+            }
+            """;
+
+    private static final String DRAPERY_BLOCKSTATE = """
+            {
+              "multipart": [
+                { "apply": { "model": "create_hammer_bid:block/auction_drapery_invisible" } }
+              ]
+            }
+            """;
+
+    private static final String DRAPERY_INVISIBLE_MODEL = """
+            {
+              "textures": {
+                "particle": "minecraft:block/white_wool"
+              }
+            }
+            """;
+
+    private static final String EMPTY_BLOCK_LOOT_TABLE = """
+            {
+              "type": "minecraft:block",
+              "pools": []
             }
             """;
 

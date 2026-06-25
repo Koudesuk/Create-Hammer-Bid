@@ -1,0 +1,27 @@
+{
+  "parent": "create_hammer_bid:drape_expectations",
+  "criteria": {
+    "0": {
+      "trigger": "create_hammer_bid:placed_drapery"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancement.create_hammer_bid.setting_the_stage.desc"
+    },
+    "icon": {
+      "count": 1,
+      "id": "create_hammer_bid:auction_drapery_8_wide"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.create_hammer_bid.setting_the_stage"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "parent": "create_hammer_bid:drape_expectations",
+  "criteria": {
+    "auction_drapery_10_wide": {
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hammer_bid:auction_drapery_10_wide"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "auction_drapery_12_wide": {
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hammer_bid:auction_drapery_12_wide"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "auction_drapery_14_wide": {
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hammer_bid:auction_drapery_14_wide"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "auction_drapery_4_wide": {
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hammer_bid:auction_drapery_4_wide"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "auction_drapery_6_wide": {
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hammer_bid:auction_drapery_6_wide"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "auction_drapery_8_wide": {
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hammer_bid:auction_drapery_8_wide"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancement.create_hammer_bid.material_world.desc"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "create_hammer_bid:auction_drapery_14_wide"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.create_hammer_bid.material_world"
+    }
+  },
+  "requirements": [
+    [
+      "auction_drapery_4_wide"
+    ],
+    [
+      "auction_drapery_6_wide"
+    ],
+    [
+      "auction_drapery_8_wide"
+    ],
+    [
+      "auction_drapery_10_wide"
+    ],
+    [
+      "auction_drapery_12_wide"
+    ],
+    [
+      "auction_drapery_14_wide"
+    ]
+  ]
+}

@@ -30,5 +30,21 @@ public class HammerBidPonderPlugin implements PonderPlugin {
                 .addStoryBoard("auction_package", AuctionPonderScenes::auctionPackage);
         helper.forComponents(ModItems.VAULT_ACCOUNT_CARD.getId())
                 .addStoryBoard("vault_card", AuctionPonderScenes::vaultCard);
+
+        // Every Drapery Kit width shares the same two scenes.
+        ResourceLocation[] draperyKits = {
+                ModItems.AUCTION_DRAPERY_4_WIDE.getId(),
+                ModItems.AUCTION_DRAPERY_6_WIDE.getId(),
+                ModItems.AUCTION_DRAPERY_8_WIDE.getId(),
+                ModItems.AUCTION_DRAPERY_10_WIDE.getId(),
+                ModItems.AUCTION_DRAPERY_12_WIDE.getId(),
+                ModItems.AUCTION_DRAPERY_14_WIDE.getId()
+        };
+        // Both scenes share the single generated ponder/drapery.nbt schematic; the differing scene
+        // ids ("drapery_setup"/"drapery_color") live in each storyboard's scene.title() call.
+        helper.forComponents(draperyKits)
+                .addStoryBoard("drapery", AuctionPonderScenes::draperySetup);
+        helper.forComponents(draperyKits)
+                .addStoryBoard("drapery", AuctionPonderScenes::draperyColor);
     }
 }

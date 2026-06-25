@@ -4,6 +4,9 @@ import com.koudesuk.createhammerbid.CreateHammerBid;
 import com.koudesuk.createhammerbid.block.AuctionDisplayBlock;
 import com.koudesuk.createhammerbid.block.AuctionPackingStationBlock;
 import com.koudesuk.createhammerbid.block.ConnectedGlassCasingBlock;
+import com.koudesuk.createhammerbid.block.DraperyControllerBlock;
+import com.koudesuk.createhammerbid.block.DraperyHeadBlock;
+import com.koudesuk.createhammerbid.block.DraperyPartBlock;
 import com.simibubi.create.content.decoration.encasing.CasingBlock;
 
 import net.minecraft.world.level.block.SoundType;
@@ -16,6 +19,24 @@ import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
 public final class ModBlocks {
+    public static final DeferredBlock<DraperyControllerBlock> DRAPERY_CONTROLLER = CreateHammerBid.BLOCKS.registerBlock(
+            "auction_drapery_controller",
+            DraperyControllerBlock::new,
+            draperyProperties()
+    );
+
+    public static final DeferredBlock<DraperyPartBlock> DRAPERY_PART = CreateHammerBid.BLOCKS.registerBlock(
+            "auction_drapery_part",
+            DraperyPartBlock::new,
+            draperyProperties()
+    );
+
+    public static final DeferredBlock<DraperyHeadBlock> DRAPERY_HEAD = CreateHammerBid.BLOCKS.registerBlock(
+            "auction_drapery_head",
+            DraperyHeadBlock::new,
+            draperyProperties()
+    );
+
     public static final DeferredBlock<AuctionDisplayBlock> AUCTION_DISPLAY_CASE = CreateHammerBid.BLOCKS.registerBlock(
             "auction_display_case",
             AuctionDisplayBlock::new,
@@ -104,6 +125,20 @@ public final class ModBlocks {
     );
 
     private ModBlocks() {}
+
+    private static BlockBehaviour.Properties draperyProperties() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.WOOL)
+                .strength(0.8F)
+                .sound(SoundType.WOOL)
+                .noCollission()
+                .noOcclusion()
+                .dynamicShape()
+                .isValidSpawn((state, level, pos, type) -> false)
+                .isRedstoneConductor(ModBlocks::never)
+                .isSuffocating(ModBlocks::never)
+                .isViewBlocking(ModBlocks::never);
+    }
 
     private static boolean never(BlockState state, BlockGetter level, net.minecraft.core.BlockPos pos) {
         return false;

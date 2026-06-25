@@ -37,6 +37,14 @@ public final class ModTriggers {
     public static final DeferredHolder<CriterionTrigger<?>, AuctionValueTrigger> WON_AUCTION =
             TRIGGERS.register("won_auction", AuctionValueTrigger::new);
 
+    /** A player hung a Drapery from a Gantry with a Drapery Kit. */
+    public static final DeferredHolder<CriterionTrigger<?>, SimpleAuctionTrigger> PLACED_DRAPERY =
+            TRIGGERS.register("placed_drapery", SimpleAuctionTrigger::new);
+
+    /** A player recoloured a hung Drapery with a dye. */
+    public static final DeferredHolder<CriterionTrigger<?>, SimpleAuctionTrigger> DYED_DRAPERY =
+            TRIGGERS.register("dyed_drapery", SimpleAuctionTrigger::new);
+
     private ModTriggers() {}
 
     public static void register() {}
