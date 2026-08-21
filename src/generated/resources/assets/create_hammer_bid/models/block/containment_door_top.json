@@ -1,0 +1,73 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "east": {
+          "texture": "#face",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "rotation": 90,
+          "texture": "#side",
+          "uv": [
+            0,
+            4,
+            16,
+            7
+          ]
+        },
+        "south": {
+          "rotation": 90,
+          "texture": "#side",
+          "uv": [
+            0,
+            4,
+            16,
+            7
+          ]
+        },
+        "up": {
+          "rotation": 90,
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#face",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        3,
+        16,
+        16
+      ]
+    }
+  ],
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "face": "create_hammer_bid:block/containment_door_top",
+    "particle": "create_hammer_bid:block/containment_door_top",
+    "side": "create_hammer_bid:block/containment_door_side"
+  }
+}

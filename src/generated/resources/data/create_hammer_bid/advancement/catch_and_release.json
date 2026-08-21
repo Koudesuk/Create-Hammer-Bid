@@ -1,0 +1,27 @@
+{
+  "parent": "create_hammer_bid:contained",
+  "criteria": {
+    "0": {
+      "trigger": "create_hammer_bid:released_specimen"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancement.create_hammer_bid.catch_and_release.desc"
+    },
+    "icon": {
+      "count": 1,
+      "id": "create_hammer_bid:brass_specimen_capsule"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.create_hammer_bid.catch_and_release"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import com.koudesuk.createhammerbid.auction.AuctionManager;
 import com.koudesuk.createhammerbid.data.ModDataGenerators;
 import com.koudesuk.createhammerbid.compat.DraperyHeadMovementBehaviour;
+import com.koudesuk.createhammerbid.registry.ModArmInteractionPointTypes;
 import com.koudesuk.createhammerbid.registry.ModBlocks;
 import com.koudesuk.createhammerbid.registry.ModBlockEntities;
 import com.koudesuk.createhammerbid.registry.ModCapabilities;
@@ -75,6 +76,16 @@ public class CreateHammerBid {
                 output.accept(ModItems.VAULT_ACCOUNT_CARD.get());
                 output.accept(ModItems.AUCTION_TICKET.get());
                 output.accept(ModItems.AUCTION_PACKAGE.get());
+                output.accept(ModItems.CONTAINMENT_CHAMBER_CORE.get());
+                output.accept(ModItems.CONTAINMENT_WALL.get());
+                output.accept(ModItems.CONTAINMENT_GLASS.get());
+                output.accept(ModItems.CONTAINMENT_DOOR.get());
+                output.accept(ModItems.CONTAINMENT_VENT.get());
+                output.accept(ModItems.CONTAINMENT_LAMP.get());
+                output.accept(ModItems.ANDESITE_SPECIMEN_CAPSULE.get());
+                output.accept(ModItems.BRASS_SPECIMEN_CAPSULE.get());
+                output.accept(ModItems.STURDY_SPECIMEN_CAPSULE.get());
+                output.accept(ModItems.NETHERITE_SPECIMEN_CAPSULE.get());
             }).build());
 
     // The constructor for the mod class is the first code that is run when your mod is loaded.
@@ -116,6 +127,8 @@ public class CreateHammerBid {
         ModDisplaySources.DISPLAY_SOURCES.register(modEventBus);
         // Register the Deferred Register to the mod event bus so advancement triggers get registered
         ModTriggers.TRIGGERS.register(modEventBus);
+        // Register the Deferred Register to the mod event bus so mechanical arms can target our machines
+        ModArmInteractionPointTypes.ARM_POINT_TYPES.register(modEventBus);
 
         // Register ourselves for server and other game events we are interested in.
         // Note that this is necessary if and only if we want *this* class (CreateHammerBid) to respond directly to events.
@@ -133,6 +146,11 @@ public class CreateHammerBid {
             DisplaySource.BY_BLOCK_ENTITY.add(
                     ModBlockEntities.AUCTION_DISPLAY_CASE.get(), ModDisplaySources.AUCTION_STATUS.get());
             MovementBehaviour.REGISTRY.register(ModBlocks.DRAPERY_HEAD.get(), new DraperyHeadMovementBehaviour());
+
+            // Base stress impact of the chamber core; the BE adds a volume-scaled surcharge on
+            // top via its calculateStressApplied override.
+            com.simibubi.create.api.stress.BlockStressValues.IMPACTS.register(
+                    ModBlocks.CONTAINMENT_CHAMBER_CORE.get(), () -> Config.CONTAINMENT_STRESS_BASE.get());
         });
     }
 

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "create_hammer_bid:block/containment_lamp"
+    },
+    "lit=true": {
+      "model": "create_hammer_bid:block/containment_lamp_on"
+    }
+  }
+}

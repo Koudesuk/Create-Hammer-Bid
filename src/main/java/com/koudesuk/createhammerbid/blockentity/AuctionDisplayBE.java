@@ -26,6 +26,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
@@ -43,7 +45,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.util.Mth;
 import net.neoforged.neoforge.items.ItemStackHandler;
+
+import org.joml.Vector3f;
+
+import com.koudesuk.createhammerbid.item.SpecimenCapsuleItem;
 
 /**
  * Block entity for the Auction Display Case multiblock.
@@ -331,8 +338,11 @@ public class AuctionDisplayBE extends BlockEntity implements MenuProvider {
     // ------------------------------------------------------------------------
 
     public static void tick(Level level, BlockPos pos, BlockState state, AuctionDisplayBE be) {
-        if (level.isClientSide)
+        if (level.isClientSide) {
+            if (be.isController())
+                be.spawnOvercompressedParticles(level, pos);
             return;
+        }
 
         if (be.lastKnownPos == null) {
             be.lastKnownPos = pos.immutable();
@@ -360,6 +370,46 @@ public class AuctionDisplayBE extends BlockEntity implements MenuProvider {
             if (manager.hasPendingPackages(GlobalPos.of(level.dimension(), pos.immutable())))
                 manager.flushPendingPackages(serverLevel.getServer(), be);
         }
+    }
+
+    /**
+     * Over-compressed specimens are the collector pieces of the auction house, so a case holding
+     * one hums with a slow rainbow halo plus the odd rising spark. Client-only decoration: it
+     * reads the displayed stack and nothing else, and never runs for ordinary items.
+     */
+    private void spawnOvercompressedParticles(Level level, BlockPos pos) {
+        ItemStack stack = getDisplayedItem();
+        if (stack.isEmpty() || !SpecimenCapsuleItem.isOvercompressed(stack))
+            return;
+
+        int size = getWidth();
+        double centerX = pos.getX() + size / 2.0;
+        double centerY = pos.getY() + size * 0.5;
+        double centerZ = pos.getZ() + size / 2.0;
+        long time = level.getGameTime();
+
+        // Two motes on opposite ends of a slowly turning, gently bobbing ring.
+        if (time % 2 == 0) {
+            double radius = size * 0.34;
+            double angle = time * 0.08;
+            double bob = Math.sin(time * 0.06) * size * 0.12;
+            for (int i = 0; i < 2; i++) {
+                double a = angle + i * Math.PI;
+                int rgb = Mth.hsvToRgb(((time % 160L) / 160f + i * 0.5f) % 1f, 0.85f, 1f);
+                DustParticleOptions dust = new DustParticleOptions(new Vector3f(
+                        ((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f),
+                        0.6f * size);
+                level.addParticle(dust, centerX + Math.cos(a) * radius, centerY + bob,
+                        centerZ + Math.sin(a) * radius, 0, 0, 0);
+            }
+        }
+
+        if (level.random.nextInt(6) == 0)
+            level.addParticle(ParticleTypes.END_ROD,
+                    centerX + (level.random.nextDouble() - 0.5) * size * 0.5,
+                    pos.getY() + size * 0.2,
+                    centerZ + (level.random.nextDouble() - 0.5) * size * 0.5,
+                    0, 0.015 * size, 0);
     }
 
     // ------------------------------------------------------------------------

@@ -1,0 +1,28 @@
+{
+  "parent": "create_hammer_bid:contained",
+  "criteria": {
+    "0": {
+      "trigger": "create_hammer_bid:captured_boss"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancement.create_hammer_bid.boss_in_a_bottle.desc"
+    },
+    "frame": "challenge",
+    "icon": {
+      "count": 1,
+      "id": "create_hammer_bid:netherite_specimen_capsule"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.create_hammer_bid.boss_in_a_bottle"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

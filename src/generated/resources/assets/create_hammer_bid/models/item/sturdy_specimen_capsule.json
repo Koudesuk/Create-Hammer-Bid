@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:item/generated",
+  "overrides": [
+    {
+      "model": "create_hammer_bid:item/sturdy_specimen_capsule_full",
+      "predicate": {
+        "create_hammer_bid:specimen": 1
+      }
+    },
+    {
+      "model": "create_hammer_bid:item/sturdy_specimen_capsule_overstressed",
+      "predicate": {
+        "create_hammer_bid:specimen": 2
+      }
+    }
+  ],
+  "textures": {
+    "layer0": "create_hammer_bid:item/sturdy_specimen_capsule"
+  }
+}

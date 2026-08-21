@@ -3,8 +3,10 @@ package com.koudesuk.createhammerbid.registry;
 import com.koudesuk.createhammerbid.CreateHammerBid;
 import com.koudesuk.createhammerbid.blockentity.AuctionDisplayBE;
 import com.koudesuk.createhammerbid.blockentity.AuctionPackingStationBE;
+import com.koudesuk.createhammerbid.blockentity.ContainmentChamberCoreBlockEntity;
 import com.koudesuk.createhammerbid.blockentity.DraperyControllerBE;
 import com.koudesuk.createhammerbid.blockentity.DraperyHeadBE;
+import com.simibubi.create.content.decoration.slidingDoor.SlidingDoorBlockEntity;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -32,6 +34,19 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register("auction_drapery_head",
                     () -> BlockEntityType.Builder.of(DraperyHeadBE::new,
                             ModBlocks.DRAPERY_HEAD.get()).build(null));
+
+    // Ticks via Create's SmartBlockEntityTicker, supplied automatically by IBE.getTicker().
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ContainmentChamberCoreBlockEntity>> CONTAINMENT_CHAMBER_CORE =
+            BLOCK_ENTITIES.register("containment_chamber_core",
+                    () -> BlockEntityType.Builder.of(ContainmentChamberCoreBlockEntity::new,
+                            ModBlocks.CONTAINMENT_CHAMBER_CORE.get()).build(null));
+
+    // Reuses Create's sliding-door BE wholesale; only the type differs so it maps to our block.
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SlidingDoorBlockEntity>> CONTAINMENT_DOOR =
+            BLOCK_ENTITIES.register("containment_door",
+                    () -> BlockEntityType.Builder.<SlidingDoorBlockEntity>of(
+                            (pos, state) -> new SlidingDoorBlockEntity(ModBlockEntities.CONTAINMENT_DOOR.get(), pos, state),
+                            ModBlocks.CONTAINMENT_DOOR.get()).build(null));
 
     private ModBlockEntities() {}
 

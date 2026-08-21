@@ -1,11 +1,13 @@
 package com.koudesuk.createhammerbid.registry;
 
 import com.koudesuk.createhammerbid.CreateHammerBid;
+import com.koudesuk.createhammerbid.containment.CapsuleTier;
 import com.koudesuk.createhammerbid.item.AuctionPackageItem;
 import com.koudesuk.createhammerbid.item.AuctionTicketItem;
 import com.koudesuk.createhammerbid.item.AuctioneerLedgerItem;
 import com.koudesuk.createhammerbid.item.BidderPaddleItem;
 import com.koudesuk.createhammerbid.item.DraperyKitItem;
+import com.koudesuk.createhammerbid.item.SpecimenCapsuleItem;
 import com.koudesuk.createhammerbid.item.VaultAccountCardItem;
 
 import net.minecraft.world.item.BlockItem;
@@ -85,7 +87,52 @@ public final class ModItems {
     public static final DeferredItem<AuctionPackageItem> AUCTION_PACKAGE = CreateHammerBid.ITEMS.register(
             "auction_package", () -> new AuctionPackageItem(new Item.Properties().stacksTo(1)));
 
+    public static final DeferredItem<BlockItem> CONTAINMENT_CHAMBER_CORE = CreateHammerBid.ITEMS.registerSimpleBlockItem(
+            "containment_chamber_core",
+            ModBlocks.CONTAINMENT_CHAMBER_CORE
+    );
+
+    public static final DeferredItem<BlockItem> CONTAINMENT_WALL = CreateHammerBid.ITEMS.registerSimpleBlockItem(
+            "containment_wall",
+            ModBlocks.CONTAINMENT_WALL
+    );
+
+    public static final DeferredItem<BlockItem> CONTAINMENT_GLASS = CreateHammerBid.ITEMS.registerSimpleBlockItem(
+            "containment_glass",
+            ModBlocks.CONTAINMENT_GLASS
+    );
+
+    // Doors are two blocks tall; vanilla uses DoubleHighBlockItem for correct placement checks.
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> CONTAINMENT_DOOR =
+            CreateHammerBid.ITEMS.register("containment_door",
+                    () -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.CONTAINMENT_DOOR.get(),
+                            new Item.Properties()));
+
+    public static final DeferredItem<BlockItem> CONTAINMENT_VENT = CreateHammerBid.ITEMS.registerSimpleBlockItem(
+            "containment_vent",
+            ModBlocks.CONTAINMENT_VENT
+    );
+
+    public static final DeferredItem<BlockItem> CONTAINMENT_LAMP = CreateHammerBid.ITEMS.registerSimpleBlockItem(
+            "containment_lamp",
+            ModBlocks.CONTAINMENT_LAMP
+    );
+
+    public static final DeferredItem<SpecimenCapsuleItem> ANDESITE_SPECIMEN_CAPSULE = capsule(CapsuleTier.ANDESITE);
+    public static final DeferredItem<SpecimenCapsuleItem> BRASS_SPECIMEN_CAPSULE = capsule(CapsuleTier.BRASS);
+    public static final DeferredItem<SpecimenCapsuleItem> STURDY_SPECIMEN_CAPSULE = capsule(CapsuleTier.STURDY);
+    public static final DeferredItem<SpecimenCapsuleItem> NETHERITE_SPECIMEN_CAPSULE = capsule(CapsuleTier.NETHERITE);
+
     private ModItems() {}
+
+    private static DeferredItem<SpecimenCapsuleItem> capsule(CapsuleTier tier) {
+        return CreateHammerBid.ITEMS.register(tier.tierName + "_specimen_capsule", () -> {
+            Item.Properties properties = new Item.Properties().stacksTo(16);
+            if (tier == CapsuleTier.NETHERITE)
+                properties = properties.fireResistant();
+            return new SpecimenCapsuleItem(tier, properties);
+        });
+    }
 
     private static DeferredItem<DraperyKitItem> draperyKit(int width) {
         return CreateHammerBid.ITEMS.register("auction_drapery_" + width + "_wide",

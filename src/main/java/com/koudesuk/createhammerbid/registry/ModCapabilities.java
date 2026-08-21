@@ -10,6 +10,11 @@ public final class ModCapabilities {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,
                 ModBlockEntities.AUCTION_PACKING_STATION.get(),
                 (station, side) -> station.getExposedHandler());
+
+        // Capsule slot of the Containment Chamber Core: insert while idle, extract results.
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,
+                ModBlockEntities.CONTAINMENT_CHAMBER_CORE.get(),
+                (core, side) -> core.getExposedHandler());
     }
 
     private ModCapabilities() {}

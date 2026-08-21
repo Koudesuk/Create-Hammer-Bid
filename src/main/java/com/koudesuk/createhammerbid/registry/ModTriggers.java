@@ -45,6 +45,22 @@ public final class ModTriggers {
     public static final DeferredHolder<CriterionTrigger<?>, SimpleAuctionTrigger> DYED_DRAPERY =
             TRIGGERS.register("dyed_drapery", SimpleAuctionTrigger::new);
 
+    /** A Containment Chamber successfully captured a specimen the player started. */
+    public static final DeferredHolder<CriterionTrigger<?>, SimpleAuctionTrigger> CAPTURED_SPECIMEN =
+            TRIGGERS.register("captured_specimen", SimpleAuctionTrigger::new);
+
+    /** A Containment Chamber released a stored specimen. */
+    public static final DeferredHolder<CriterionTrigger<?>, SimpleAuctionTrigger> RELEASED_SPECIMEN =
+            TRIGGERS.register("released_specimen", SimpleAuctionTrigger::new);
+
+    /** A capture ran far above the required RPM and produced a Compressed Specimen. */
+    public static final DeferredHolder<CriterionTrigger<?>, SimpleAuctionTrigger> OVERCOMPRESSED_SPECIMEN =
+            TRIGGERS.register("overcompressed_specimen", SimpleAuctionTrigger::new);
+
+    /** A boss-tier entity was captured (netherite capsule required). */
+    public static final DeferredHolder<CriterionTrigger<?>, SimpleAuctionTrigger> CAPTURED_BOSS =
+            TRIGGERS.register("captured_boss", SimpleAuctionTrigger::new);
+
     private ModTriggers() {}
 
     public static void register() {}

@@ -1,0 +1,28 @@
+{
+  "parent": "create_hammer_bid:contained",
+  "criteria": {
+    "0": {
+      "trigger": "create_hammer_bid:overcompressed_specimen"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancement.create_hammer_bid.under_pressure.desc"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "create_hammer_bid:sturdy_specimen_capsule"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.create_hammer_bid.under_pressure"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

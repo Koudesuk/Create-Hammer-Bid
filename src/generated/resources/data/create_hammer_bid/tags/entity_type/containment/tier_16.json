@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:chicken",
+    "minecraft:cow",
+    "minecraft:pig",
+    "minecraft:sheep",
+    "minecraft:rabbit",
+    "minecraft:bat",
+    "minecraft:cod",
+    "minecraft:salmon",
+    "minecraft:tropical_fish",
+    "minecraft:pufferfish",
+    "minecraft:frog",
+    "minecraft:tadpole",
+    "minecraft:squid",
+    "minecraft:glow_squid",
+    "minecraft:armadillo",
+    "minecraft:snow_golem",
+    "minecraft:ocelot",
+    "minecraft:parrot",
+    "minecraft:cat",
+    "minecraft:bee"
+  ]
+}

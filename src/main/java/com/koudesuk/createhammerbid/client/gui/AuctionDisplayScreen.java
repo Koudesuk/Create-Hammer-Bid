@@ -49,9 +49,11 @@ public class AuctionDisplayScreen extends AbstractSimiContainerScreen<AuctionDis
         ModGuiTextures.AUCTION_DISPLAY.render(graphics, x, y);
         renderPlayerInventory(graphics, x + 28, y + 128);
 
-        // Title text centered on the tan plaque (local x 22-204, y 12-31)
+        // Title text centered on the tan plaque: its field is local x27-204 / y15-29, i.e.
+        // horizontally centered on the panel, with the 8px font block at 15 + (15-8)/2.
         Component titleComp = Component.translatable("gui.create_hammer_bid.display.title");
-        graphics.drawString(font, titleComp, x + 113 - font.width(titleComp) / 2, y + 17,
+        graphics.drawString(font, titleComp,
+                x + ModGuiTextures.AUCTION_DISPLAY.width / 2 - font.width(titleComp) / 2, y + 18,
                 TITLE_COLOR, false);
     }
 }

@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "create_hammer_bid:andesite_specimen_capsule",
+    "create_hammer_bid:brass_specimen_capsule",
+    "create_hammer_bid:sturdy_specimen_capsule",
+    "create_hammer_bid:netherite_specimen_capsule"
+  ]
+}

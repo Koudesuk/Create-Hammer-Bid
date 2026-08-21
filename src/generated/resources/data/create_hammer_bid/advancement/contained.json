@@ -1,0 +1,27 @@
+{
+  "parent": "create_hammer_bid:specimen_collector",
+  "criteria": {
+    "0": {
+      "trigger": "create_hammer_bid:captured_specimen"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancement.create_hammer_bid.contained.desc"
+    },
+    "icon": {
+      "count": 1,
+      "id": "create_hammer_bid:containment_chamber_core"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.create_hammer_bid.contained"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

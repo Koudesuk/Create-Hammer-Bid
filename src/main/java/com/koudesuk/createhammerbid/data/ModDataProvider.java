@@ -69,7 +69,20 @@ public class ModDataProvider implements DataProvider {
             new GeneratedCubeBlock("brass_framed_planks", "brass_framed_planks"),
             new GeneratedCubeBlock("brass_framed_trim", "brass_framed_trim_side", "brass_framed_trim_top", null),
             new GeneratedCubeBlock("brass_framed_pillar", "brass_framed_pillar_side", "brass_framed_pillar_top", null),
-            new GeneratedCubeBlock("brass_framed_glass", "brass_framed_glass", null, "minecraft:translucent", true)
+            new GeneratedCubeBlock("brass_framed_glass", "brass_framed_glass", null, "minecraft:translucent", true),
+            new GeneratedCubeBlock("containment_wall", "containment_wall"),
+            new GeneratedCubeBlock("containment_vent", "containment_vent"),
+            new GeneratedCubeBlock("containment_glass", "containment_glass", null, "minecraft:translucent", true)
+    };
+
+    /** Blocks a Containment Chamber shell may be built from (block tag containment_wall). */
+    private static final String[] CONTAINMENT_WALL_BLOCKS = {
+            "containment_wall", "containment_glass", "containment_door",
+            "containment_vent", "containment_lamp", "containment_chamber_core"
+    };
+    private static final String[] SPECIMEN_CAPSULE_ITEMS = {
+            "andesite_specimen_capsule", "brass_specimen_capsule",
+            "sturdy_specimen_capsule", "netherite_specimen_capsule"
     };
 
     private static final GeneratedStairBlock[] GENERATED_STAIR_BLOCKS = {
@@ -83,7 +96,9 @@ public class ModDataProvider implements DataProvider {
     private static final String[] PICKAXE_MINEABLE_BLOCKS = {
             "auction_display_case", "auction_packing_station",
             "brass_framed_wood", "brass_framed_planks", "brass_framed_trim", "brass_framed_pillar",
-            "brass_framed_glass", "brass_framed_stairs", "brass_framed_slab"
+            "brass_framed_glass", "brass_framed_stairs", "brass_framed_slab",
+            "containment_chamber_core", "containment_wall", "containment_glass",
+            "containment_door", "containment_vent", "containment_lamp"
     };
     private static final String[] AXE_MINEABLE_BLOCKS = {
             "brass_framed_wood", "brass_framed_planks", "brass_framed_trim", "brass_framed_pillar",
@@ -92,7 +107,9 @@ public class ModDataProvider implements DataProvider {
     private static final String[] WRENCH_PICKUP_BLOCKS = {
             "auction_display_case", "auction_packing_station",
             "brass_framed_wood", "brass_framed_planks", "brass_framed_trim", "brass_framed_pillar",
-            "brass_framed_glass", "brass_framed_stairs", "brass_framed_slab"
+            "brass_framed_glass", "brass_framed_stairs", "brass_framed_slab",
+            "containment_chamber_core", "containment_wall", "containment_glass",
+            "containment_vent", "containment_lamp"
     };
     /** Empty-collision blocks that contraptions must still pick up (Create leaves them behind otherwise). */
     private static final String[] MOVABLE_EMPTY_COLLIDER_BLOCKS = {
@@ -190,11 +207,16 @@ public class ModDataProvider implements DataProvider {
                 addGeneratedSlabBlockResources(futures, cachedOutput, block);
 
             addDraperyResources(futures, cachedOutput);
+            addContainmentResources(futures, cachedOutput);
 
             futures.add(savePonderStructure(cachedOutput, "auction_basics", createAuctionBasicsStructure()));
             futures.add(savePonderStructure(cachedOutput, "vault_card", createVaultCardStructure()));
             futures.add(savePonderStructure(cachedOutput, "auction_package", ponderStructure()));
             futures.add(savePonderStructure(cachedOutput, "drapery", createDraperyStructure()));
+            // Both containment scenes play on the very same stage - the capsule deep-dive is the
+            // same chamber seen again, so its storyboard coordinates stay valid by construction.
+            futures.add(savePonderStructure(cachedOutput, "containment_chamber", createContainmentChamberStructure()));
+            futures.add(savePonderStructure(cachedOutput, "specimen_capsule", createContainmentChamberStructure()));
         }
 
         if (includeServer) {
@@ -264,6 +286,7 @@ public class ModDataProvider implements DataProvider {
             futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "tags/item/drapery_kits.json",
                     createTag(DRAPERY_KIT_NAMES)));
             addDraperyRecipes(futures, cachedOutput);
+            addContainmentData(futures, cachedOutput);
 
             addAdvancements(futures, cachedOutput);
         }
@@ -518,6 +541,18 @@ public class ModDataProvider implements DataProvider {
                 single(simpleTrigger(CreateHammerBid.MODID + ":dyed_drapery")));
         adv(futures, cachedOutput, "material_world", "drape_expectations", modItemId("auction_drapery_14_wide"),
                 "goal", false, allItems(DRAPERY_KIT_NAMES));
+
+        // --- specimen branch ---
+        adv(futures, cachedOutput, "specimen_collector", "root", modItemId("andesite_specimen_capsule"), "task",
+                false, single(inventoryItem("#" + CreateHammerBid.MODID + ":specimen_capsules")));
+        adv(futures, cachedOutput, "contained", "specimen_collector", modItemId("containment_chamber_core"), "task",
+                false, single(simpleTrigger(CreateHammerBid.MODID + ":captured_specimen")));
+        adv(futures, cachedOutput, "catch_and_release", "contained", modItemId("brass_specimen_capsule"), "task",
+                false, single(simpleTrigger(CreateHammerBid.MODID + ":released_specimen")));
+        adv(futures, cachedOutput, "under_pressure", "contained", modItemId("sturdy_specimen_capsule"), "goal",
+                false, single(simpleTrigger(CreateHammerBid.MODID + ":overcompressed_specimen")));
+        adv(futures, cachedOutput, "boss_in_a_bottle", "contained", modItemId("netherite_specimen_capsule"),
+                "challenge", false, single(simpleTrigger(CreateHammerBid.MODID + ":captured_boss")));
     }
 
     private void adv(List<CompletableFuture<?>> futures, CachedOutput cachedOutput, String name, String parent,
@@ -660,6 +695,408 @@ public class ModDataProvider implements DataProvider {
                                     "C", itemIngredient(modItemId("auction_drapery_" + (width - 2) + "_wide"))),
                             modItemId("auction_drapery_" + width + "_wide"), 1)));
         }
+    }
+
+    // ------------------------------------------------------------------------
+    // Containment Chamber (specimen system)
+    // ------------------------------------------------------------------------
+
+    /** Per-tier required RPM, written as datapack entity-type tags so servers can retune them. */
+    private static final String[] CONTAINMENT_TIER_16 = {
+            "minecraft:chicken", "minecraft:cow", "minecraft:pig", "minecraft:sheep", "minecraft:rabbit",
+            "minecraft:bat", "minecraft:cod", "minecraft:salmon", "minecraft:tropical_fish", "minecraft:pufferfish",
+            "minecraft:frog", "minecraft:tadpole", "minecraft:squid", "minecraft:glow_squid", "minecraft:armadillo",
+            "minecraft:snow_golem", "minecraft:ocelot", "minecraft:parrot", "minecraft:cat", "minecraft:bee"
+    };
+    private static final String[] CONTAINMENT_TIER_32 = {
+            "minecraft:zombie", "minecraft:husk", "minecraft:drowned", "minecraft:zombie_villager",
+            "minecraft:skeleton", "minecraft:stray", "minecraft:bogged", "minecraft:spider", "minecraft:cave_spider",
+            "minecraft:creeper", "minecraft:silverfish", "minecraft:slime", "minecraft:magma_cube",
+            "minecraft:phantom", "minecraft:witch", "minecraft:pillager", "minecraft:vindicator",
+            "minecraft:villager", "minecraft:wandering_trader", "minecraft:wolf", "minecraft:fox", "minecraft:goat",
+            "minecraft:panda", "minecraft:horse", "minecraft:donkey", "minecraft:mule", "minecraft:skeleton_horse",
+            "minecraft:zombie_horse", "minecraft:llama", "minecraft:trader_llama", "minecraft:camel",
+            "minecraft:sniffer", "minecraft:axolotl", "minecraft:dolphin", "minecraft:turtle",
+            "minecraft:mooshroom", "minecraft:allay", "minecraft:vex", "minecraft:endermite"
+    };
+    private static final String[] CONTAINMENT_TIER_64 = {
+            "minecraft:enderman", "minecraft:blaze", "minecraft:breeze", "minecraft:ghast", "minecraft:hoglin",
+            "minecraft:zoglin", "minecraft:piglin", "minecraft:piglin_brute", "minecraft:zombified_piglin",
+            "minecraft:wither_skeleton", "minecraft:evoker", "minecraft:guardian", "minecraft:shulker",
+            "minecraft:strider", "minecraft:polar_bear", "minecraft:iron_golem", "minecraft:ravager"
+    };
+    private static final String[] CONTAINMENT_TIER_128 = {
+            "minecraft:elder_guardian"
+    };
+    private static final String[] CONTAINMENT_TIER_256 = {
+            "minecraft:warden", "minecraft:wither", "minecraft:ender_dragon"
+    };
+    /** Boss-tier entities additionally demand a netherite capsule. */
+    private static final String[] CONTAINMENT_BOSS = {
+            "minecraft:warden", "minecraft:wither", "minecraft:ender_dragon"
+    };
+
+    private void addContainmentResources(List<CompletableFuture<?>> futures, CachedOutput cachedOutput) {
+        // Core: oriented machine block. Wall/glass/vent ride the GENERATED_CUBE_BLOCKS table.
+        futures.add(saveResource(cachedOutput, "blockstates/containment_chamber_core.json",
+                createHorizontalFacingBlockState("containment_chamber_core")));
+        futures.add(saveResource(cachedOutput, "models/block/containment_chamber_core.json",
+                JsonParser.parseString(CONTAINMENT_CORE_BLOCK_MODEL)));
+        futures.add(saveResource(cachedOutput, "models/item/containment_chamber_core.json",
+                createBlockItemModel("containment_chamber_core")));
+
+        futures.add(saveResource(cachedOutput, "blockstates/containment_door.json",
+                createDoorBlockState("containment_door")));
+        for (String half : new String[] { "bottom", "top" })
+            futures.add(saveResource(cachedOutput, "models/block/containment_door_" + half + ".json",
+                    createSlidingDoorPanelModel("containment_door", half)));
+        futures.add(saveResource(cachedOutput, "models/item/containment_door.json",
+                createGeneratedItemModel("containment_door")));
+
+        // Lamp: two cube_all models switched by the vanilla LIT property.
+        futures.add(saveResource(cachedOutput, "blockstates/containment_lamp.json",
+                createLitBlockState("containment_lamp")));
+        futures.add(saveResource(cachedOutput, "models/block/containment_lamp.json",
+                createSimpleCubeAllModel("containment_lamp_off")));
+        futures.add(saveResource(cachedOutput, "models/block/containment_lamp_on.json",
+                createSimpleCubeAllModel("containment_lamp_on")));
+        futures.add(saveResource(cachedOutput, "models/item/containment_lamp.json",
+                createBlockItemModel("containment_lamp")));
+
+        // Capsules carry their occupant on the item itself: the base model overrides into the
+        // "full" art once a specimen is inside and into the "overstressed" art when that
+        // specimen was over-compressed. ModItemProperties feeds the predicate client-side.
+        for (String capsule : SPECIMEN_CAPSULE_ITEMS) {
+            futures.add(saveResource(cachedOutput, "models/item/" + capsule + ".json",
+                    createCapsuleItemModel(capsule)));
+            futures.add(saveResource(cachedOutput, "models/item/" + capsule + "_full.json",
+                    createGeneratedItemModel(capsule + "_full")));
+            futures.add(saveResource(cachedOutput, "models/item/" + capsule + "_overstressed.json",
+                    createGeneratedItemModel(capsule + "_overstressed")));
+        }
+    }
+
+    /**
+     * Empty-capsule art plus the two occupied overrides. The predicate value comes from
+     * {@code ModItemProperties.SPECIMEN}: 0 empty, 1 filled, 2 over-compressed.
+     */
+    private static JsonObject createCapsuleItemModel(String name) {
+        JsonObject root = createGeneratedItemModel(name);
+        JsonArray overrides = new JsonArray();
+        overrides.add(capsuleOverride(1, name + "_full"));
+        overrides.add(capsuleOverride(2, name + "_overstressed"));
+        root.add("overrides", overrides);
+        return root;
+    }
+
+    private static JsonObject capsuleOverride(int specimenState, String model) {
+        JsonObject predicate = new JsonObject();
+        predicate.addProperty(CreateHammerBid.MODID + ":specimen", specimenState);
+        JsonObject override = new JsonObject();
+        override.add("predicate", predicate);
+        override.addProperty("model", CreateHammerBid.MODID + ":item/" + model);
+        return override;
+    }
+
+    private static JsonObject createLitBlockState(String name) {
+        JsonObject root = new JsonObject();
+        JsonObject variants = new JsonObject();
+        variants.add("lit=false", createBlockStateVariant(CreateHammerBid.MODID + ":block/" + name, 0, 0));
+        variants.add("lit=true", createBlockStateVariant(CreateHammerBid.MODID + ":block/" + name + "_on", 0, 0));
+        root.add("variants", variants);
+        return root;
+    }
+
+    private static JsonObject createSimpleCubeAllModel(String texture) {
+        JsonObject root = new JsonObject();
+        root.addProperty("parent", "minecraft:block/cube_all");
+        JsonObject textures = new JsonObject();
+        textures.addProperty("all", CreateHammerBid.MODID + ":block/" + texture);
+        root.add("textures", textures);
+        return root;
+    }
+
+    private void addContainmentData(List<CompletableFuture<?>> futures, CachedOutput cachedOutput) {
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID,
+                "loot_table/blocks/containment_chamber_core.json",
+                createDropSelfLootTable("containment_chamber_core")));
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID,
+                "loot_table/blocks/containment_door.json", createDoorLootTable("containment_door")));
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID,
+                "loot_table/blocks/containment_lamp.json", createDropSelfLootTable("containment_lamp")));
+
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "tags/block/containment_wall.json",
+                createTag(CONTAINMENT_WALL_BLOCKS)));
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "tags/item/specimen_capsules.json",
+                createTag(SPECIMEN_CAPSULE_ITEMS)));
+
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID,
+                "tags/entity_type/containment/tier_16.json", createRawTag(CONTAINMENT_TIER_16)));
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID,
+                "tags/entity_type/containment/tier_32.json", createRawTag(CONTAINMENT_TIER_32)));
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID,
+                "tags/entity_type/containment/tier_64.json", createRawTag(CONTAINMENT_TIER_64)));
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID,
+                "tags/entity_type/containment/tier_128.json", createRawTag(CONTAINMENT_TIER_128)));
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID,
+                "tags/entity_type/containment/tier_256.json", createRawTag(CONTAINMENT_TIER_256)));
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID,
+                "tags/entity_type/containment/boss.json", createRawTag(CONTAINMENT_BOSS)));
+        // Deliberately empty: a datapack extension point for banning entities from capture.
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID,
+                "tags/entity_type/containment/blacklisted.json", createRawTag()));
+
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "recipe/containment_wall.json",
+                createShapedRecipe(new String[] { "AAA", "AIA", "AAA" },
+                        recipeKeys(
+                                "A", itemIngredient("create:andesite_alloy"),
+                                "I", itemIngredient("create:industrial_iron_block")),
+                        modItemId("containment_wall"), 8)));
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "recipe/item_application/containment_glass.json",
+                createItemApplicationRecipe(itemIngredient(modItemId("containment_wall")),
+                        tagIngredient("c:glass_blocks"), modItemId("containment_glass"), 1)));
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "recipe/containment_vent.json",
+                createShapelessCraftingRecipe(modItemId("containment_vent"), 1,
+                        itemIngredient(modItemId("containment_wall")), itemIngredient("minecraft:iron_bars"))));
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "recipe/containment_lamp.json",
+                createShapelessCraftingRecipe(modItemId("containment_lamp"), 1,
+                        itemIngredient(modItemId("containment_wall")), itemIngredient("minecraft:glowstone_dust"),
+                        itemIngredient("minecraft:redstone"))));
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "recipe/containment_door.json",
+                createShapedCraftingRecipe(new String[] { "WW", "WW", "WW" }, "W",
+                        itemIngredient(modItemId("containment_wall")), modItemId("containment_door"), 3)));
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "recipe/containment_chamber_core.json",
+                createShapedRecipe(new String[] { "ISI", "SCS", "IAI" },
+                        recipeKeys(
+                                "I", itemIngredient("create:iron_sheet"),
+                                "S", itemIngredient("create:cogwheel"),
+                                "C", itemIngredient("create:precision_mechanism"),
+                                "A", itemIngredient("create:andesite_alloy")),
+                        modItemId("containment_chamber_core"), 1)));
+
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "recipe/andesite_specimen_capsule.json",
+                createCapsuleRecipe("andesite_specimen_capsule", itemIngredient("create:andesite_alloy"))));
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "recipe/brass_specimen_capsule.json",
+                createCapsuleRecipe("brass_specimen_capsule", tagIngredient("c:ingots/brass"))));
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "recipe/sturdy_specimen_capsule.json",
+                createCapsuleRecipe("sturdy_specimen_capsule", itemIngredient("create:sturdy_sheet"))));
+        futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "recipe/netherite_specimen_capsule.json",
+                createCapsuleRecipe("netherite_specimen_capsule", itemIngredient("minecraft:netherite_ingot"))));
+    }
+
+    /** Glass viewport on top, tier material in the middle, iron sheet base. */
+    private static String createCapsuleRecipe(String output, JsonObject tierMaterial) {
+        return createShapedRecipe(new String[] { "G", "M", "S" },
+                recipeKeys(
+                        "G", tagIngredient("c:glass_blocks"),
+                        "M", tierMaterial,
+                        "S", itemIngredient("create:iron_sheet")),
+                modItemId(output), 1);
+    }
+
+    /** Four y-rotated variants of one oriented model (model front faces north at y=0). */
+    private static JsonObject createHorizontalFacingBlockState(String name) {
+        JsonObject root = new JsonObject();
+        JsonObject variants = new JsonObject();
+        String model = CreateHammerBid.MODID + ":block/" + name;
+        variants.add("facing=north", createBlockStateVariant(model, 0, 0));
+        variants.add("facing=east", createBlockStateVariant(model, 0, 90));
+        variants.add("facing=south", createBlockStateVariant(model, 0, 180));
+        variants.add("facing=west", createBlockStateVariant(model, 0, 270));
+        root.add("variants", variants);
+        return root;
+    }
+
+    /**
+     * Door blockstate table, identical to vanilla's rotation math: base rotation by facing,
+     * +90 when a left hinge opens, +270 for a right one. Like Create's own sliding doors, both
+     * hinges and both open states share a single panel model per half - the panel art is
+     * symmetric, so the mirrored vanilla variants would be eight copies of the same thing.
+     */
+    private static JsonObject createDoorBlockState(String name) {
+        JsonObject root = new JsonObject();
+        JsonObject variants = new JsonObject();
+        String[][] facings = { { "east", "0" }, { "south", "90" }, { "west", "180" }, { "north", "270" } };
+
+        for (String[] facing : facings) {
+            int base = Integer.parseInt(facing[1]);
+            for (String half : new String[] { "lower", "upper" }) {
+                String modelHalf = half.equals("lower") ? "bottom" : "top";
+                for (String hinge : new String[] { "left", "right" }) {
+                    for (boolean open : new boolean[] { false, true }) {
+                        String model = CreateHammerBid.MODID + ":block/" + name + "_" + modelHalf;
+                        int y = open ? normalizeRotation(base + (hinge.equals("left") ? 90 : 270)) : base;
+                        JsonObject variant = new JsonObject();
+                        variant.addProperty("model", model);
+                        if (y != 0)
+                            variant.addProperty("y", y);
+                        variants.add("facing=" + facing[0] + ",half=" + half + ",hinge=" + hinge
+                                + ",open=" + open, variant);
+                    }
+                }
+            }
+        }
+        root.add("variants", variants);
+        return root;
+    }
+
+    /**
+     * A sliding-door panel half, geometrically identical to Create's Train Door: a 3px slab on
+     * the west edge of the block whose two wide faces carry the half's own art and whose four
+     * narrow edges read one of the four 3px strips of the shared side texture. Cutout-mipped
+     * matches both Create's own doors and the render type SlidingDoorRenderer animates with.
+     */
+    private static JsonObject createSlidingDoorPanelModel(String name, String half) {
+        boolean bottom = half.equals("bottom");
+        JsonObject root = new JsonObject();
+        root.addProperty("parent", "minecraft:block/block");
+        root.addProperty("render_type", "minecraft:cutout_mipped");
+
+        JsonObject textures = new JsonObject();
+        textures.addProperty("side", CreateHammerBid.MODID + ":block/" + name + "_side");
+        textures.addProperty("face", CreateHammerBid.MODID + ":block/" + name + "_" + half);
+        textures.addProperty("particle", CreateHammerBid.MODID + ":block/" + name + "_" + half);
+        root.add("textures", textures);
+
+        JsonObject faces = new JsonObject();
+        // Narrow edges: strips at v 12..15 (lower jamb), 4..7 (upper jamb), 8..11 (sill), 0..3 (lintel).
+        JsonObject jamb = doorFace("#side", bottom ? 12 : 4, bottom ? 270 : 90);
+        faces.add("north", jamb);
+        faces.add("south", jamb.deepCopy());
+        faces.add("east", doorPanelFace());
+        faces.add("west", doorPanelFace());
+        faces.add(bottom ? "down" : "up", doorFace("#side", bottom ? 8 : 0, 90));
+
+        JsonObject element = new JsonObject();
+        element.add("from", jsonArray(0, 0, 0));
+        element.add("to", jsonArray(3, 16, 16));
+        element.add("faces", faces);
+
+        JsonArray elements = new JsonArray();
+        elements.add(element);
+        root.add("elements", elements);
+        return root;
+    }
+
+    private static JsonObject doorFace(String texture, int v, int rotation) {
+        JsonObject face = new JsonObject();
+        face.add("uv", jsonArray(0, v, 16, v + 3));
+        face.addProperty("rotation", rotation);
+        face.addProperty("texture", texture);
+        return face;
+    }
+
+    private static JsonObject doorPanelFace() {
+        JsonObject face = new JsonObject();
+        face.add("uv", jsonArray(0, 0, 16, 16));
+        face.addProperty("texture", "#face");
+        return face;
+    }
+
+    private static JsonArray jsonArray(int... values) {
+        JsonArray array = new JsonArray();
+        for (int value : values)
+            array.add(value);
+        return array;
+    }
+
+    /** Doors drop one item, from the lower half only. */
+    private static String createDoorLootTable(String blockName) {
+        return """
+                {
+                  "type": "minecraft:block",
+                  "pools": [
+                    {
+                      "rolls": 1,
+                      "entries": [
+                        {
+                          "type": "minecraft:item",
+                          "name": "%s:%s",
+                          "conditions": [
+                            {
+                              "condition": "minecraft:block_state_property",
+                              "block": "%s:%s",
+                              "properties": { "half": "lower" }
+                            }
+                          ]
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "condition": "minecraft:survives_explosion"
+                        }
+                      ]
+                    }
+                  ]
+                }
+                """.formatted(CreateHammerBid.MODID, blockName, CreateHammerBid.MODID, blockName);
+    }
+
+    /**
+     * Ponder stage: 7x7 brass casing floor carrying a 5x5x5 containment shell (interior 3x3x3).
+     * Only the bottom layer is Containment Wall - the floor the creature stands on. Everything
+     * above it, walls and roof alike, is Containment Glass, so the whole process stays visible
+     * from any camera angle.
+     * <p>
+     * The ponder camera starts looking at the NORTH and WEST faces, so the core sits in the west
+     * wall (facing east into the chamber, its shaft socket outside) with a Creative Motor feeding
+     * it, and the door in the north wall - both in plain view. The door faces SOUTH so its panel
+     * is flush with the outer face of the wall.
+     * <p>
+     * A single doorstep block sits outside the door at the chamber floor level. Ponder draws
+     * entities before the structure, so anything standing inside a block gets painted over by it;
+     * the step lets the demonstration creature walk in at one constant height instead of climbing
+     * through the solid floor ring.
+     */
+    private static CompoundTag createContainmentChamberStructure() {
+        CompoundTag root = new CompoundTag();
+        root.put("size", intList(7, 6, 7));
+        root.put("entities", new ListTag());
+
+        ListTag palette = new ListTag();
+        palette.add(paletteEntry("create:brass_casing"));                                            // 0
+        palette.add(paletteEntry(CreateHammerBid.MODID + ":containment_wall"));                      // 1
+        palette.add(paletteEntry(CreateHammerBid.MODID + ":containment_glass"));                     // 2
+        palette.add(paletteEntryWithProps(CreateHammerBid.MODID + ":containment_chamber_core",
+                "facing", "east"));                                                                  // 3
+        palette.add(paletteEntryWithProps(CreateHammerBid.MODID + ":containment_door",
+                "facing", "south", "half", "lower", "hinge", "left", "open", "false",
+                "visible", "true"));                                                                 // 4
+        palette.add(paletteEntryWithProps(CreateHammerBid.MODID + ":containment_door",
+                "facing", "south", "half", "upper", "hinge", "left", "open", "false",
+                "visible", "true"));                                                                 // 5
+        palette.add(paletteEntryWithProps("create:creative_motor", "facing", "east"));                // 6
+        root.put("palette", palette);
+
+        ListTag blocks = new ListTag();
+        for (int x = 0; x < 7; x++)
+            for (int z = 0; z < 7; z++)
+                blocks.add(blockEntry(x, 0, z, 0));
+
+        // Shell x/z 1..5, y 1..5 with hollow 3x3x3 interior; special cells carved out below.
+        for (int x = 1; x <= 5; x++) {
+            for (int y = 1; y <= 5; y++) {
+                for (int z = 1; z <= 5; z++) {
+                    boolean interior = x >= 2 && x <= 4 && y >= 2 && y <= 4 && z >= 2 && z <= 4;
+                    if (interior)
+                        continue;
+                    if (x == 1 && y == 3 && z == 3)
+                        continue; // core
+                    if (x == 3 && z == 1 && (y == 2 || y == 3))
+                        continue; // door
+                    blocks.add(blockEntry(x, y, z, y >= 2 ? 2 : 1));
+                }
+            }
+        }
+        blocks.add(blockEntry(3, 1, 0, 1)); // doorstep, level with the chamber floor
+        blocks.add(blockEntry(1, 3, 3, 3));
+        blocks.add(blockEntry(3, 2, 1, 4));
+        blocks.add(blockEntry(3, 3, 1, 5));
+        blocks.add(blockEntry(0, 3, 3, 6));
+        root.put("blocks", blocks);
+
+        root.putInt("DataVersion", 3955); // 1.21.1
+        return root;
     }
 
     private static JsonObject createGeneratedItemModel(String name) {
@@ -1606,6 +2043,42 @@ public class ModDataProvider implements DataProvider {
                 "count": 1,
                 "id": "create_hammer_bid:bidder_paddle"
               }
+            }
+            """;
+
+    /**
+     * Oriented machine body from the hand-made Blockbench model: the front (interior side,
+     * force-field emitter art) faces north in model space, the back carries the shaft-socket art
+     * on the side the shaft actually connects to, and the remaining four faces share the ribbed
+     * casing texture.
+     * <p>
+     * The back face is inset one pixel so the rotating shaft-half stub the renderer draws pokes
+     * out of the socket instead of ending exactly coplanar with it - same read as Create's own
+     * Encased Fan, where the axle is visibly turning where the shaft meets the casing.
+     */
+    private static final String CONTAINMENT_CORE_BLOCK_MODEL = """
+            {
+              "parent": "minecraft:block/block",
+              "textures": {
+                "particle": "create_hammer_bid:block/containment_chamber_core",
+                "front": "create_hammer_bid:block/containment_chamber_core",
+                "back": "create_hammer_bid:block/containment_chamber_core_shaft",
+                "side": "create_hammer_bid:block/containment_chamber_core_side"
+              },
+              "elements": [
+                {
+                  "from": [0, 0, 0],
+                  "to": [16, 16, 15],
+                  "faces": {
+                    "north": { "uv": [0, 0, 16, 16], "texture": "#front", "cullface": "north" },
+                    "south": { "uv": [0, 0, 16, 16], "texture": "#back" },
+                    "east": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#side", "cullface": "east" },
+                    "west": { "uv": [0, 0, 16, 16], "rotation": 270, "texture": "#side", "cullface": "west" },
+                    "up": { "uv": [0, 0, 16, 16], "texture": "#side", "cullface": "up" },
+                    "down": { "uv": [16, 16, 0, 0], "texture": "#side", "cullface": "down" }
+                  }
+                }
+              ]
             }
             """;
 

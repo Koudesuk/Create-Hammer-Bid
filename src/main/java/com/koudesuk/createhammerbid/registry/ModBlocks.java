@@ -4,11 +4,16 @@ import com.koudesuk.createhammerbid.CreateHammerBid;
 import com.koudesuk.createhammerbid.block.AuctionDisplayBlock;
 import com.koudesuk.createhammerbid.block.AuctionPackingStationBlock;
 import com.koudesuk.createhammerbid.block.ConnectedGlassCasingBlock;
+import com.koudesuk.createhammerbid.block.ContainmentChamberCoreBlock;
+import com.koudesuk.createhammerbid.block.ContainmentDoorBlock;
+import com.koudesuk.createhammerbid.block.ContainmentGlassBlock;
 import com.koudesuk.createhammerbid.block.DraperyControllerBlock;
 import com.koudesuk.createhammerbid.block.DraperyHeadBlock;
 import com.koudesuk.createhammerbid.block.DraperyPartBlock;
 import com.simibubi.create.content.decoration.encasing.CasingBlock;
 
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
@@ -124,7 +129,70 @@ public final class ModBlocks {
                     .sound(SoundType.WOOD)
     );
 
+    public static final DeferredBlock<ContainmentChamberCoreBlock> CONTAINMENT_CHAMBER_CORE =
+            CreateHammerBid.BLOCKS.registerBlock(
+                    "containment_chamber_core",
+                    ContainmentChamberCoreBlock::new,
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.METAL)
+                            .strength(3.0F, 8.0F)
+                            .sound(SoundType.NETHERITE_BLOCK)
+                            .noOcclusion()
+    );
+
+    public static final DeferredBlock<Block> CONTAINMENT_WALL = CreateHammerBid.BLOCKS.registerBlock(
+            "containment_wall",
+            Block::new,
+            containmentProperties()
+    );
+
+    public static final DeferredBlock<Block> CONTAINMENT_VENT = CreateHammerBid.BLOCKS.registerBlock(
+            "containment_vent",
+            Block::new,
+            containmentProperties()
+    );
+
+    // A redstone-controllable light for chamber interiors; vanilla's lamp logic fits exactly.
+    public static final DeferredBlock<RedstoneLampBlock> CONTAINMENT_LAMP = CreateHammerBid.BLOCKS.registerBlock(
+            "containment_lamp",
+            RedstoneLampBlock::new,
+            containmentProperties()
+                    .lightLevel(state -> state.getValue(RedstoneLampBlock.LIT) ? 15 : 0)
+    );
+
+    public static final DeferredBlock<ContainmentGlassBlock> CONTAINMENT_GLASS = CreateHammerBid.BLOCKS.registerBlock(
+            "containment_glass",
+            ContainmentGlassBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.NONE)
+                    .strength(3.0F, 8.0F)
+                    .sound(SoundType.GLASS)
+                    .noOcclusion()
+                    .isValidSpawn((state, level, pos, entityType) -> false)
+                    .isRedstoneConductor(ModBlocks::never)
+                    .isSuffocating(ModBlocks::never)
+                    .isViewBlocking(ModBlocks::never)
+    );
+
+    public static final DeferredBlock<ContainmentDoorBlock> CONTAINMENT_DOOR = CreateHammerBid.BLOCKS.registerBlock(
+            "containment_door",
+            ContainmentDoorBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .strength(3.0F, 8.0F)
+                    .sound(SoundType.NETHERITE_BLOCK)
+                    .noOcclusion()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)
+    );
+
     private ModBlocks() {}
+
+    private static BlockBehaviour.Properties containmentProperties() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.METAL)
+                .strength(3.0F, 8.0F)
+                .sound(SoundType.NETHERITE_BLOCK);
+    }
 
     private static BlockBehaviour.Properties draperyProperties() {
         return BlockBehaviour.Properties.of()

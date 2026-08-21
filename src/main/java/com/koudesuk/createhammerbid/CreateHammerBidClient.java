@@ -1,10 +1,12 @@
 package com.koudesuk.createhammerbid;
 
 import com.koudesuk.createhammerbid.client.AuctionDisplayRenderer;
+import com.koudesuk.createhammerbid.client.ContainmentChamberCoreRenderer;
 import com.koudesuk.createhammerbid.client.DraperyRenderer;
 import com.koudesuk.createhammerbid.client.ModConnectedTextures;
 import com.koudesuk.createhammerbid.client.ModPackagePartials;
 import com.koudesuk.createhammerbid.client.ModSpriteShifts;
+import com.koudesuk.createhammerbid.client.SpecimenDummyCache;
 import com.koudesuk.createhammerbid.client.gui.AuctionDisplayScreen;
 import com.koudesuk.createhammerbid.registry.ModBlockEntities;
 import com.koudesuk.createhammerbid.registry.ModBlocks;
@@ -46,6 +48,18 @@ public class CreateHammerBidClient {
 
         // Create-style "Hold Shift" expandable item tooltips.
         event.enqueueWork(com.koudesuk.createhammerbid.client.ModItemDescriptions::register);
+
+        // Specimen Capsule model predicate (empty / filled / over-compressed).
+        event.enqueueWork(com.koudesuk.createhammerbid.client.ModItemProperties::register);
+
+        // Flywheel visual for the chamber core's rotating shaft stub. The vanilla BER stays
+        // as fallback (KineticBlockEntityRenderer skips itself when Flywheel is active).
+        event.enqueueWork(() -> dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer
+                .builder(ModBlockEntities.CONTAINMENT_CHAMBER_CORE.get())
+                .factory(com.simibubi.create.content.kinetics.base.OrientedRotatingVisual
+                        .backHorizontal(com.simibubi.create.AllPartialModels.SHAFT_HALF))
+                .neverSkipVanillaRender()
+                .apply());
     }
 
     private static void registerConnectedTextures() {
@@ -69,6 +83,17 @@ public class CreateHammerBidClient {
     static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.AUCTION_DISPLAY_CASE.get(), AuctionDisplayRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.DRAPERY_CONTROLLER.get(), DraperyRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.CONTAINMENT_CHAMBER_CORE.get(),
+                ContainmentChamberCoreRenderer::new);
+        // Create's own renderer animates the sliding panel; nothing custom needed.
+        event.registerBlockEntityRenderer(ModBlockEntities.CONTAINMENT_DOOR.get(),
+                com.simibubi.create.content.decoration.slidingDoor.SlidingDoorRenderer::new);
+    }
+
+    /** Specimen display dummies must not outlive the ClientLevel they were created for. */
+    @SubscribeEvent
+    static void onClientLoggingOut(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+        SpecimenDummyCache.clear();
     }
 
     @SubscribeEvent

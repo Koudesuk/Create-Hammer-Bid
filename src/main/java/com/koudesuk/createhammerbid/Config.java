@@ -24,5 +24,39 @@ public class Config {
                     "Existing draperies keep their stored height when this value changes.")
             .defineInRange("maxDraperyHeight", 10, 6, 16);
 
+    public static final ModConfigSpec.IntValue CONTAINMENT_BASE_PROCESSING_TICKS = BUILDER
+            .comment("Base duration of a Containment Chamber process in ticks, before RPM speeds it up.")
+            .defineInRange("containmentBaseProcessingTicks", 200, 20, 2400);
+
+    public static final ModConfigSpec.IntValue CONTAINMENT_DEFAULT_DIFFICULTY = BUILDER
+            .comment("Required RPM for entity types not covered by any create_hammer_bid:containment/tier_* tag.")
+            .defineInRange("containmentDefaultDifficulty", 32, 1, 512);
+
+    public static final ModConfigSpec.IntValue CONTAINMENT_MIN_INTERIOR_SIZE = BUILDER
+            .comment("Smallest allowed interior edge length of a Containment Chamber.")
+            .defineInRange("containmentMinInteriorSize", 3, 3, 8);
+
+    public static final ModConfigSpec.IntValue CONTAINMENT_MAX_INTERIOR_SIZE = BUILDER
+            .comment("Largest allowed interior edge length of a Containment Chamber.",
+                    "Also bounds the flood-fill budget, so keep it reasonable.")
+            .defineInRange("containmentMaxInteriorSize", 11, 3, 16);
+
+    public static final ModConfigSpec.IntValue CONTAINMENT_MIN_RPM = BUILDER
+            .comment("Minimum RPM for chamber processing to advance at all (capture and release).")
+            .defineInRange("containmentMinRpm", 16, 1, 256);
+
+    public static final ModConfigSpec.DoubleValue CONTAINMENT_OVERCOMPRESSION_FACTOR = BUILDER
+            .comment("A capture running at requiredRpm × this factor or faster still succeeds,",
+                    "but the specimen comes out Compressed (slowed display animation).")
+            .defineInRange("containmentOvercompressionFactor", 4.0, 1.5, 32.0);
+
+    public static final ModConfigSpec.DoubleValue CONTAINMENT_STRESS_BASE = BUILDER
+            .comment("Base stress impact of the Containment Chamber Core, in SU per RPM.")
+            .defineInRange("containmentStressBase", 4.0, 0.0, 256.0);
+
+    public static final ModConfigSpec.DoubleValue CONTAINMENT_STRESS_PER_BLOCK = BUILDER
+            .comment("Additional stress impact per interior block of the validated chamber, in SU per RPM.")
+            .defineInRange("containmentStressPerBlock", 0.05, 0.0, 8.0);
+
     static final ModConfigSpec SPEC = BUILDER.build();
 }

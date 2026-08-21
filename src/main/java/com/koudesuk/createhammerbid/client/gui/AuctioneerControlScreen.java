@@ -21,10 +21,11 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Seller-side screen on the mod's own ledger panel. Layout (local coords of the texture):
- * title plaque y12-37, two tan input rows (x17-178, y48-64 and y80-95), the gold-framed payment
- * ghost slot at (195,48), a small gold-framed button square at (195,80) and the silver footer
- * strip (y108-130) hosting the duration input. Monitor mode reuses the rows for live info.
+ * Seller-side screen on the mod's own ledger panel. Layout (local coords of the texture): title
+ * plaque y15-28, two tan input rows (x17-178, y50-63 and y81-95), the big gold square (x192-214,
+ * y45-67) showcasing the auctioned item, the small gold square (x195-210, y80-95) holding the
+ * payment ghost slot and the silver footer strip (y107-128) hosting the duration input. Monitor
+ * mode reuses the rows for live info.
  */
 public class AuctioneerControlScreen extends AbstractSimiContainerScreen<AuctioneerControlMenu> {
 
@@ -153,9 +154,11 @@ public class AuctioneerControlScreen extends AbstractSimiContainerScreen<Auction
         ModGuiTextures.AUCTIONEER_LEDGER.render(graphics, x, y);
         renderPlayerInventory(graphics, x + 28, y + 137);
 
-        // Title centered on the tan plaque (local y 12-37)
+        // Title centered on the tan plaque: its field is local x30-201 / y15-28, i.e. horizontally
+        // centered on the panel and 14px tall, so the 8px-tall font block starts at 15 + (14-8)/2.
         Component title = Component.translatable("gui.create_hammer_bid.auctioneer.title");
-        graphics.drawString(font, title, x + 113 - font.width(title) / 2, y + 20, TITLE_COLOR, false);
+        graphics.drawString(font, title, x + ModGuiTextures.AUCTIONEER_LEDGER.width / 2 - font.width(title) / 2,
+                y + 18, TITLE_COLOR, false);
 
         // Showcase the displayed (auctioned) item spinning in the big gold square (interior local
         // 192-214 / 43-65, center at 203,56), same vibe as the display case block itself.

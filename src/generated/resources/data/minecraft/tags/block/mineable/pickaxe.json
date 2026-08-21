@@ -9,6 +9,12 @@
     "create_hammer_bid:brass_framed_pillar",
     "create_hammer_bid:brass_framed_glass",
     "create_hammer_bid:brass_framed_stairs",
-    "create_hammer_bid:brass_framed_slab"
+    "create_hammer_bid:brass_framed_slab",
+    "create_hammer_bid:containment_chamber_core",
+    "create_hammer_bid:containment_wall",
+    "create_hammer_bid:containment_glass",
+    "create_hammer_bid:containment_door",
+    "create_hammer_bid:containment_vent",
+    "create_hammer_bid:containment_lamp"
   ]
 }

@@ -1,0 +1,34 @@
+{
+  "parent": "create_hammer_bid:root",
+  "criteria": {
+    "0": {
+      "conditions": {
+        "items": [
+          {
+            "items": "#create_hammer_bid:specimen_capsules"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancement.create_hammer_bid.specimen_collector.desc"
+    },
+    "icon": {
+      "count": 1,
+      "id": "create_hammer_bid:andesite_specimen_capsule"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.create_hammer_bid.specimen_collector"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

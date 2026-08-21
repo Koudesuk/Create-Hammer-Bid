@@ -70,10 +70,12 @@ public class AuctioneerControlMenu extends GhostItemMenu<AuctionDisplayBE> {
 
     /**
      * Item area of the small gold-framed square on the custom ledger GUI texture (the big square
-     * above it showcases the displayed item instead).
+     * above it showcases the displayed item instead). The recess is local x195-210 / y80-95, i.e.
+     * exactly the 16x16 a vanilla slot occupies - keep it that way: the hover highlight is drawn
+     * over the same box, so any mismatch spills visibly onto the gold frame.
      */
     public static final int GHOST_SLOT_X = 195;
-    public static final int GHOST_SLOT_Y = 81;
+    public static final int GHOST_SLOT_Y = 80;
 
     @Override
     protected void addSlots() {

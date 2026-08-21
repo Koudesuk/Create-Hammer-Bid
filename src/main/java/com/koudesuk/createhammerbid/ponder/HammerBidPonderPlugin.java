@@ -46,5 +46,28 @@ public class HammerBidPonderPlugin implements PonderPlugin {
                 .addStoryBoard("drapery", AuctionPonderScenes::draperySetup);
         helper.forComponents(draperyKits)
                 .addStoryBoard("drapery", AuctionPonderScenes::draperyColor);
+
+        // One chapter per job, all on the single generated ponder/containment_chamber.nbt stage:
+        // the Core teaches building and powering the room, then loading it, then the process
+        // itself; the capsules get the two chapters that are about the capsule rather than the
+        // room. The differing scene ids live in each storyboard's scene.title() call.
+        ResourceLocation core = ModItems.CONTAINMENT_CHAMBER_CORE.getId();
+        helper.forComponents(core)
+                .addStoryBoard("containment_chamber", AuctionPonderScenes::containmentChamber);
+        helper.forComponents(core)
+                .addStoryBoard("containment_chamber", AuctionPonderScenes::containmentSealing);
+        helper.forComponents(core)
+                .addStoryBoard("containment_chamber", AuctionPonderScenes::containmentCapture);
+
+        ResourceLocation[] capsules = {
+                ModItems.ANDESITE_SPECIMEN_CAPSULE.getId(),
+                ModItems.BRASS_SPECIMEN_CAPSULE.getId(),
+                ModItems.STURDY_SPECIMEN_CAPSULE.getId(),
+                ModItems.NETHERITE_SPECIMEN_CAPSULE.getId()
+        };
+        helper.forComponents(capsules)
+                .addStoryBoard("specimen_capsule", AuctionPonderScenes::specimenCapsule);
+        helper.forComponents(capsules)
+                .addStoryBoard("specimen_capsule", AuctionPonderScenes::specimenLimits);
     }
 }

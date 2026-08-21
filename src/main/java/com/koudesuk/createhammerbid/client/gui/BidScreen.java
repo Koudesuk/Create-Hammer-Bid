@@ -153,9 +153,11 @@ public class BidScreen extends AbstractSimiContainerScreen<BidMenu> {
 
         ModGuiTextures.BIDDER_PADDLE.render(graphics, x, y);
 
-        // Title centered on the tan plaque (local y 7-30)
+        // Title centered on the tan plaque: its field is local x31-206 / y14-27, i.e. horizontally
+        // centered on the panel, with the 8px font block at 14 + (14-8)/2.
         Component title = Component.translatable("gui.create_hammer_bid.bid.title");
-        graphics.drawString(font, title, x + 119 - font.width(title) / 2, y + 15,
+        graphics.drawString(font, title,
+                x + ModGuiTextures.BIDDER_PADDLE.width / 2 - font.width(title) / 2, y + 17,
                 AuctioneerControlScreen.TITLE_COLOR, false);
 
         AuctionInfoPayload info = info();
@@ -166,11 +168,13 @@ public class BidScreen extends AbstractSimiContainerScreen<BidMenu> {
             return;
         }
 
-        // Displayed item in the gold square at the info row's right end (local 206,40)
+        // Displayed item in the gold square at the info row's right end: the recess is local
+        // x204-225 / y38-57 - both spans even, so this 16x16 item sits dead center (3px margin
+        // left/right, 2px top/bottom); keep the recess even if the texture is redrawn.
         ItemStack displayed = menu.contentHolder != null
                 ? menu.contentHolder.getDisplayedItem() : ItemStack.EMPTY;
         if (!displayed.isEmpty())
-            graphics.renderItem(displayed, x + 206, y + 40);
+            graphics.renderItem(displayed, x + 207, y + 40);
 
         // Row 1 (local y41-54): payment item
         graphics.drawString(font, Component.translatable("gui.create_hammer_bid.payment_item",

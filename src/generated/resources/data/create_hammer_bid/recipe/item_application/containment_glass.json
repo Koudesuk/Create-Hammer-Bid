@@ -1,0 +1,16 @@
+{
+  "type": "create:item_application",
+  "ingredients": [
+    {
+      "item": "create_hammer_bid:containment_wall"
+    },
+    {
+      "tag": "c:glass_blocks"
+    }
+  ],
+  "results": [
+    {
+      "id": "create_hammer_bid:containment_glass"
+    }
+  ]
+}

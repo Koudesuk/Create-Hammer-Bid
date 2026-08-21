@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "create_hammer_bid:containment_wall",
+    "create_hammer_bid:containment_glass",
+    "create_hammer_bid:containment_door",
+    "create_hammer_bid:containment_vent",
+    "create_hammer_bid:containment_lamp",
+    "create_hammer_bid:containment_chamber_core"
+  ]
+}

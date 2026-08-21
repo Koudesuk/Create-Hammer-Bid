@@ -23,6 +23,8 @@ public class AuctionDisplayMenu extends AbstractContainerMenu {
         this.player = playerInventory.player;
 
         // 1. Single Display Slot (gold-framed showcase slot of the custom GUI texture).
+        //    The recess is local x105-126 / y56-77 - both spans even, so this 16x16 box sits dead
+        //    center with a 3px margin all round; keep the recess even if the texture is redrawn.
         //    Locked while an auction runs - the displayed item is the auction's subject.
         //    Placing an item claims the case for that player until the slot empties again.
         this.addSlot(new SlotItemHandler(blockEntity.getInventory(), 0, 108, 59) {

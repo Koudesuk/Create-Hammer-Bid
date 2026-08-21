@@ -5,6 +5,7 @@ import com.koudesuk.createhammerbid.item.data.AuctionPackageData;
 import com.koudesuk.createhammerbid.item.data.DraperyColorData;
 import com.koudesuk.createhammerbid.item.data.LedgerData;
 import com.koudesuk.createhammerbid.item.data.PaddleData;
+import com.koudesuk.createhammerbid.item.data.SpecimenData;
 import com.koudesuk.createhammerbid.item.data.TicketData;
 import com.koudesuk.createhammerbid.item.data.VaultCardData;
 
@@ -42,6 +43,11 @@ public final class ModDataComponents {
             COMPONENTS.registerComponentType("drapery_color",
                     builder -> builder.persistent(DraperyColorData.CODEC)
                             .networkSynchronized(DraperyColorData.STREAM_CODEC));
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<SpecimenData>> SPECIMEN_DATA =
+            COMPONENTS.registerComponentType("specimen_data",
+                    builder -> builder.persistent(SpecimenData.CODEC)
+                            .networkSynchronized(SpecimenData.STREAM_CODEC));
 
     private ModDataComponents() {}
 

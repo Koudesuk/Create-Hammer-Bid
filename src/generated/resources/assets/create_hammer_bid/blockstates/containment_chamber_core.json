@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "create_hammer_bid:block/containment_chamber_core",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "create_hammer_bid:block/containment_chamber_core"
+    },
+    "facing=south": {
+      "model": "create_hammer_bid:block/containment_chamber_core",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "create_hammer_bid:block/containment_chamber_core",
+      "uvlock": true,
+      "y": 270
+    }
+  }
+}
