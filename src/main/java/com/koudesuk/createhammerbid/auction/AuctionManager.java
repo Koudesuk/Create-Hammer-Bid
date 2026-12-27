@@ -1,6 +1,7 @@
 package com.koudesuk.createhammerbid.auction;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -8,9 +9,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import javax.annotation.Nullable;
 
+import com.koudesuk.createhammerbid.Config;
 import com.koudesuk.createhammerbid.CreateHammerBid;
 import com.koudesuk.createhammerbid.auction.payment.BoundVaultPaymentSource;
 import com.koudesuk.createhammerbid.auction.payment.PaymentReservation;
@@ -21,6 +24,7 @@ import com.koudesuk.createhammerbid.blockentity.AuctionDisplayBE;
 import com.koudesuk.createhammerbid.blockentity.AuctionPackingStationBE;
 import com.koudesuk.createhammerbid.item.AuctionPackageItem;
 import com.koudesuk.createhammerbid.item.AuctionTicketItem;
+import com.koudesuk.createhammerbid.item.VaultAccountCardItem;
 import com.koudesuk.createhammerbid.item.data.AuctionPackageData;
 import com.koudesuk.createhammerbid.item.data.VaultCardData;
 import com.koudesuk.createhammerbid.menu.AuctioneerControlMenu;
@@ -37,6 +41,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
@@ -59,15 +64,18 @@ public class AuctionManager extends SavedData {
 
     public static final long MIN_DURATION_TICKS = 10 * 20;            // 10 seconds
     public static final long MAX_DURATION_TICKS = 24L * 60 * 60 * 20; // 24 hours
-    public static final long MAX_PRICE = 1_000_000_000L;
 
     private static final Codec<Map<UUID, List<ItemStack>>> CLAIMS_CODEC =
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, ItemStack.CODEC.listOf());
+    private static final Codec<Map<UUID, List<Component>>> NOTICES_CODEC =
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, ComponentSerialization.CODEC.listOf());
 
     private final Map<UUID, Auction> auctions = new HashMap<>();
     private final Map<UUID, PaymentReservation> reservations = new HashMap<>();
     /** Items owed to offline players: refunds, seller payouts, tickets, anything undeliverable. */
     private final Map<UUID, List<ItemStack>> pendingClaims = new HashMap<>();
+    /** What offline players have to know about their {@link #pendingClaims}, told on delivery. */
+    private final Map<UUID, List<Component>> pendingNotices = new HashMap<>();
     /** Exclusive vault bindings: a vault controller may only serve one player's cards/ledgers. */
     private final Map<GlobalPos, VaultClaim> vaultClaims = new HashMap<>();
     /**
@@ -76,6 +84,7 @@ public class AuctionManager extends SavedData {
      * SOLD record keeps the case locked; the case's tick retries delivery once a second.
      */
     private final Map<GlobalPos, List<ItemStack>> pendingPackages = new HashMap<>();
+    private SaleHistory saleHistory = new SaleHistory();
     private int tickCounter;
     /** One-shot upgrade of pre-packing-station SOLD records, run on the first server tick. */
     private boolean legacyMigrated;
@@ -114,6 +123,11 @@ public class AuctionManager extends SavedData {
     @Nullable
     public Auction getAuction(@Nullable UUID auctionId) {
         return auctionId == null ? null : auctions.get(auctionId);
+    }
+
+    /** Read-only for everyone else: only a settlement adds sales. */
+    public SaleHistory getSaleHistory() {
+        return saleHistory;
     }
 
     // ------------------------------------------------------------------------
@@ -161,14 +175,14 @@ public class AuctionManager extends SavedData {
     // ------------------------------------------------------------------------
 
     public Auction createAuction(ServerPlayer seller, AuctionDisplayBE controller, ItemStack paymentTemplate,
-            long startPrice, long minIncrement, long durationTicks, Optional<GlobalPos> receivingVault) {
+            AuctionTerms terms, long durationTicks, Optional<GlobalPos> receivingVault) {
         ServerLevel level = (ServerLevel) controller.getLevel();
         long now = seller.server.overworld().getGameTime();
         Auction auction = new Auction(UUID.randomUUID(),
                 GlobalPos.of(level.dimension(), controller.getBlockPos().immutable()),
                 seller.getUUID(), seller.getName().getString(),
                 controller.getDisplayedItem().copy(), paymentTemplate.copyWithCount(1),
-                startPrice, minIncrement, Optional.empty(), receivingVault,
+                terms, receivingVault,
                 now, now + durationTicks, AuctionState.ACTIVE, false, 1, List.of());
         auctions.put(auction.auctionId, auction);
         controller.setAuction(auction.auctionId);
@@ -180,7 +194,7 @@ public class AuctionManager extends SavedData {
 
     /** Announces a freshly started auction to everyone online (design request #5). */
     private static void broadcastAuctionStarted(MinecraftServer server, Auction auction, long durationTicks) {
-        if (!com.koudesuk.createhammerbid.Config.BROADCAST_AUCTION_START.get())
+        if (!Config.BROADCAST_AUCTION_START.get())
             return;
         var pos = auction.displayCasePos.pos();
         String dimension = prettify(auction.displayCasePos.dimension().location().getPath());
@@ -188,7 +202,7 @@ public class AuctionManager extends SavedData {
         String duration = String.format("%d:%02d", seconds / 60, seconds % 60);
 
         Component divider = Component.literal("═".repeat(26)).withStyle(net.minecraft.ChatFormatting.GOLD);
-        Component message = Component.empty()
+        MutableComponent message = Component.empty()
                 .append(divider).append("\n")
                 .append(Component.translatable("broadcast.create_hammer_bid.title")
                         .withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD))
@@ -198,10 +212,15 @@ public class AuctionManager extends SavedData {
                         auction.sellerName).withStyle(net.minecraft.ChatFormatting.YELLOW))
                 .append("\n")
                 .append(Component.translatable("broadcast.create_hammer_bid.price",
-                        auction.startPrice,
+                        auction.terms.startPrice(),
                         auction.paymentItem.getHoverName().copy().withStyle(net.minecraft.ChatFormatting.AQUA),
-                        auction.minIncrement).withStyle(net.minecraft.ChatFormatting.YELLOW))
-                .append("\n")
+                        auction.terms.minIncrement()).withStyle(net.minecraft.ChatFormatting.YELLOW));
+        if (auction.terms.hasBuyout())
+            message.append("\n").append(Component.translatable("broadcast.create_hammer_bid.buyout",
+                    auction.terms.buyoutPrice(),
+                    auction.paymentItem.getHoverName().copy().withStyle(net.minecraft.ChatFormatting.AQUA))
+                    .withStyle(net.minecraft.ChatFormatting.YELLOW));
+        message.append("\n")
                 .append(Component.translatable("broadcast.create_hammer_bid.place",
                         dimension, pos.getX(), pos.getY(), pos.getZ())
                         .withStyle(net.minecraft.ChatFormatting.GRAY))
@@ -233,90 +252,90 @@ public class AuctionManager extends SavedData {
         MinecraftServer server = bidder.server;
         if (auction == null || auction.state != AuctionState.ACTIVE)
             return BidResult.NOT_ACTIVE;
-        if (server.overworld().getGameTime() >= auction.endGameTime)
+        long now = server.overworld().getGameTime();
+        if (now >= auction.endGameTime)
             return BidResult.ENDED;
         if (bidder.getUUID().equals(auction.sellerUuid))
             return BidResult.SELLER_CANNOT_BID;
         // Re-read the current bid right here: an earlier bid in the same tick already updated it,
         // so concurrent bidders are serialized correctly.
-        if (amount < auction.nextMinBid() || amount > MAX_PRICE)
+        if (amount < auction.nextMinBid() || amount > AuctionTerms.MAX_PRICE)
             return BidResult.TOO_LOW;
+        amount = auction.terms.capToBuyout(amount);
 
-        Optional<GlobalPos> vaultPos = Optional.empty();
-        PaymentSource source;
-        if (sourceType == PaymentSourceType.PLAYER_INVENTORY) {
-            source = new PlayerInventoryPaymentSource(bidder);
-        } else {
-            VaultCardData card = findOwnedCard(bidder);
-            if (card == null)
-                return BidResult.NO_CARD;
-            vaultPos = Optional.of(card.vaultController());
-            BoundVaultPaymentSource vaultSource = new BoundVaultPaymentSource(server, card.vaultController());
-            switch (vaultSource.status()) {
-                case OFFLINE -> { return BidResult.VAULT_OFFLINE; }
-                case BROKEN -> { return BidResult.VAULT_BROKEN; }
-                default -> {}
-            }
-            source = vaultSource;
+        // Escrow-on-bid: actually deduct the money right now (design doc 6.3). Raising one's own bid
+        // only costs the difference, the rest is held already.
+        UUID previousBidder = auction.getHighestBidder();
+        boolean raising = bidder.getUUID().equals(previousBidder);
+        PriceSpec due = new PriceSpec(auction.paymentItem, raising ? amount - auction.getCurrentBid() : amount);
+        List<PaymentSource> sources = paymentSources(bidder, sourceType);
+        List<PaymentReservation> paid = collect(bidder, auction, sourceType, sources, due);
+        if (paid.isEmpty())
+            return whyUnpaid(sources);
+
+        if (previousBidder != null && !raising) {
+            notify(server, previousBidder, Component.translatable(
+                    "message.create_hammer_bid.notify.outbid", amount, auction.paymentItem.getHoverName()));
+            refund(server, auction, takeEscrow(auction));
+            awardOnline(server, previousBidder, p -> ModTriggers.OUTBID.get().trigger(p));
         }
-
-        PriceSpec spec = new PriceSpec(auction.paymentItem, amount);
-        if (source.countAvailable(spec) < amount)
-            return BidResult.INSUFFICIENT_FUNDS;
-
-        // Escrow-on-bid: actually deduct the full amount right now (design doc 6.3).
-        List<ItemStack> taken = source.extract(spec);
-        if (taken.isEmpty())
-            return BidResult.INSUFFICIENT_FUNDS;
-
-        UUID previousReservationId = auction.currentReservationId;
-        PaymentReservation reservation = new PaymentReservation(UUID.randomUUID(), auction.auctionId,
-                bidder.getUUID(), bidder.getName().getString(), sourceType, vaultPos, amount, taken);
-        reservations.put(reservation.reservationId(), reservation);
-        auction.currentReservationId = reservation.reservationId();
-        auction.pushBid(new Bid(bidder.getUUID(), bidder.getName().getString(), amount,
-                server.overworld().getGameTime()));
-
-        // Refund the outbid reservation - including the bidder's own previous one (uniform path).
-        if (previousReservationId != null) {
-            PaymentReservation previous = reservations.remove(previousReservationId);
-            refund(server, previous);
-            if (previous != null && !previous.bidder().equals(bidder.getUUID())) {
-                notify(server, previous.bidder(), Component.translatable(
-                        "message.create_hammer_bid.notify.outbid", amount, auction.paymentItem.getHoverName()));
-                awardOnline(server, previous.bidder(), p -> ModTriggers.OUTBID.get().trigger(p));
-            }
-        }
+        for (PaymentReservation reservation : paid)
+            reservations.put(reservation.reservationId(), reservation);
+        auction.pushBid(new Bid(bidder.getUUID(), bidder.getName().getString(), amount, now));
 
         setDirty();
-        AuctionNetwork.sendInfo(server, auction);
         ModTriggers.PLACED_BID.get().trigger(bidder);
+        if (auction.terms.isBuyout(amount)) {
+            endAuction(server, auction);
+            return BidResult.SUCCESS;
+        }
+
+        // Anti-sniping: a last-second bid always leaves the others time to answer.
+        long snipeWindow = Config.ANTI_SNIPE_SECONDS.get() * 20L;
+        if (auction.endGameTime - now < snipeWindow)
+            auction.endGameTime += snipeWindow;
+        AuctionNetwork.sendInfo(server, auction);
         return BidResult.SUCCESS;
     }
 
-    /** Cancels an auction (seller action, no-bid expiry or destroyed case) and refunds the escrow. */
+    /**
+     * Cancels an auction (seller action, no-bid expiry or destroyed case) and refunds the escrow. A
+     * sale is final: "cancelling" one that still waits for a station sends its package straight to
+     * the winner instead, and nobody is told about a refund that never happened.
+     */
     public void cancelAuction(MinecraftServer server, Auction auction) {
+        if (auction.state == AuctionState.SOLD) {
+            notify(server, auction.getHighestBidder(),
+                    Component.translatable("message.create_hammer_bid.notify.package_handed_over"));
+            removeAuction(server, auction);
+            return;
+        }
+        cancelAuction(server, auction, "endmsg.create_hammer_bid.cancelled_title");
+    }
+
+    private void cancelAuction(MinecraftServer server, Auction auction, String titleKey) {
         Set<UUID> bidders = participants(auction);
         Component itemName = auction.displayItem.getHoverName();
-        if (auction.currentReservationId != null) {
-            PaymentReservation reservation = reservations.remove(auction.currentReservationId);
-            auction.currentReservationId = null;
-            refund(server, reservation);
-        }
         for (UUID bidder : bidders)
             notifyPretty(server, bidder, List.of(
-                    Component.translatable("endmsg.create_hammer_bid.cancelled_title")
+                    Component.translatable(titleKey)
                             .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
                     Component.translatable("endmsg.create_hammer_bid.item", itemName)
                             .withStyle(ChatFormatting.YELLOW),
                     Component.translatable("endmsg.create_hammer_bid.cancelled_line")
                             .withStyle(ChatFormatting.GRAY)));
+        refund(server, auction, takeEscrow(auction));
         auction.state = AuctionState.CANCELLED;
+        removeAuction(server, auction);
+    }
+
+    /** Drops a finished record and unlocks its case. Packages still held go to their winners. */
+    private void removeAuction(MinecraftServer server, Auction auction) {
         auctions.remove(auction.auctionId);
-        // A SOLD record force-cancelled by a multiblock merge may still hold packages.
         reroutePendingPackages(server, auction.displayCasePos);
         AuctionDisplayBE controller = loadedController(server, auction);
-        if (controller != null)
+        // A case that merged into a bigger one may already show the auction of its new controller.
+        if (controller != null && auction.auctionId.equals(controller.getAuctionId()))
             controller.clearAuction();
         setDirty();
         AuctionNetwork.sendRemoved(server, auction.displayCasePos);
@@ -329,33 +348,41 @@ public class AuctionManager extends SavedData {
             cancelAuction(server, auction);
     }
 
-    /** Ends an auction now: settles if there were bids, otherwise cancels so the seller can retrieve. */
+    /**
+     * Ends an auction now: settles if the highest bid buys the item. Without any bid, or below the
+     * reserve price, it cancels instead so the bidder is refunded and the seller can retrieve.
+     */
     public void endAuction(MinecraftServer server, Auction auction) {
-        if (auction.bidHistory.isEmpty()) {
+        // A sold auction lingers while its package waits for a station. Settling it again would
+        // hand out a second ticket and package and count the sale twice.
+        if (auction.state != AuctionState.ACTIVE)
+            return;
+
+        boolean noBids = auction.bidHistory.isEmpty();
+        if (noBids || auction.reserveStatus() == ReserveStatus.NOT_MET) {
+            String reason = "endmsg.create_hammer_bid." + (noBids ? "no_bids" : "reserve_not_met");
             Component itemName = auction.displayItem.getHoverName();
-            cancelAuction(server, auction);
+            cancelAuction(server, auction, reason + "_title");
             notifyPretty(server, auction.sellerUuid, List.of(
-                    Component.translatable("endmsg.create_hammer_bid.no_bids_title")
+                    Component.translatable(reason + "_title")
                             .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
                     Component.translatable("endmsg.create_hammer_bid.item", itemName)
                             .withStyle(ChatFormatting.YELLOW),
-                    Component.translatable("endmsg.create_hammer_bid.no_bids_line")
-                            .withStyle(ChatFormatting.GRAY)));
+                    Component.translatable(reason + "_line", auction.getCurrentBid(),
+                            auction.paymentItem.getHoverName()).withStyle(ChatFormatting.GRAY)));
             return;
         }
 
         auction.state = AuctionState.ENDED;
-        PaymentReservation reservation = auction.currentReservationId == null ? null
-                : reservations.remove(auction.currentReservationId);
-        auction.currentReservationId = null;
-
-        if (reservation != null)
-            paySeller(server, auction, copyStacks(reservation.reservedStacks()));
+        saleHistory.add(new SaleRecord(auction.displayItem.copy(), auction.getCurrentBid(),
+                auction.paymentItem.copy(), server.overworld().getGameTime()));
 
         // Ticket, end messages and the package all read displayItem - build them all before the
         // prize is moved out of the record.
         ItemStack ticket = AuctionTicketItem.create(auction);
         sendEndMessages(server, auction);
+        transfer(server, auction, auction.sellerUuid, auction.sellerReceivingVault,
+                stacksOf(takeEscrow(auction)), "payout");
         ItemStack box = AuctionPackageItem.create(auction, auction.displayItem);
         auction.displayItem = ItemStack.EMPTY;
         deliverOrQueue(server, auction.getHighestBidder(), List.of(ticket));
@@ -545,6 +572,10 @@ public class AuctionManager extends SavedData {
             player.getInventory().placeItemBackInInventory(stack);
         player.displayClientMessage(
                 Component.translatable("message.create_hammer_bid.notify.pending_delivered"), false);
+        List<Component> notices = pendingNotices.remove(player.getUUID());
+        if (notices != null)
+            for (Component notice : notices)
+                player.displayClientMessage(notice, false);
         setDirty();
     }
 
@@ -622,28 +653,57 @@ public class AuctionManager extends SavedData {
     // Money movement
     // ------------------------------------------------------------------------
 
-    /** Refund priority: original vault, then the player's inventory, then the claim queue (doc 5.4). */
-    private void refund(MinecraftServer server, @Nullable PaymentReservation reservation) {
-        if (reservation == null)
-            return;
-        List<ItemStack> remaining = copyStacks(reservation.reservedStacks());
-        if (reservation.sourceType() == PaymentSourceType.VAULT_CARD && reservation.vaultPos().isPresent()) {
-            BoundVaultPaymentSource vault = new BoundVaultPaymentSource(server, reservation.vaultPos().get());
-            if (vault.status() == PaymentSource.Status.ONLINE)
-                remaining = vault.insert(remaining);
-        }
-        deliverOrQueue(server, reservation.bidder(), remaining);
-        setDirty();
+    /** Takes all the money held for an auction out of escrow. It always belongs to the highest bidder. */
+    private List<PaymentReservation> takeEscrow(Auction auction) {
+        List<PaymentReservation> escrow = reservations.values().stream()
+                .filter(reservation -> reservation.auctionId().equals(auction.auctionId))
+                .toList();
+        for (PaymentReservation reservation : escrow)
+            reservations.remove(reservation.reservationId());
+        return escrow;
     }
 
-    private void paySeller(MinecraftServer server, Auction auction, List<ItemStack> payment) {
-        List<ItemStack> remaining = payment;
-        if (auction.sellerReceivingVault.isPresent()) {
-            BoundVaultPaymentSource vault = new BoundVaultPaymentSource(server, auction.sellerReceivingVault.get());
-            if (vault.status() == PaymentSource.Status.ONLINE)
-                remaining = vault.insert(remaining);
+    private static List<ItemStack> stacksOf(List<PaymentReservation> escrow) {
+        return escrow.stream().flatMap(reservation -> reservation.reservedStacks().stream()).toList();
+    }
+
+    /** Returns every part of the escrow to where it came from, all parts from one vault at once. */
+    private void refund(MinecraftServer server, Auction auction, List<PaymentReservation> escrow) {
+        escrow.stream().collect(Collectors.groupingBy(PaymentReservation::vaultPos))
+                .forEach((vaultPos, parts) -> transfer(server, auction, parts.getFirst().bidder(), vaultPos,
+                        stacksOf(parts), "refund"));
+    }
+
+    /**
+     * Hands money to a player: into their vault if it is meant to go there, then the inventory, then
+     * the claim queue (doc 5.4). Whoever expects it in the vault is told why it is not there.
+     *
+     * @param kind which messages explain it: "payout" for sellers, "refund" for bidders
+     */
+    private void transfer(MinecraftServer server, Auction auction, UUID player, Optional<GlobalPos> vaultPos,
+            List<ItemStack> money, String kind) {
+        List<ItemStack> remaining = money;
+        if (vaultPos.isPresent()) {
+            BoundVaultPaymentSource vault = new BoundVaultPaymentSource(server, vaultPos.get());
+            PaymentSource.Status status = vault.status();
+            if (status == PaymentSource.Status.ONLINE)
+                remaining = vault.insert(money);
+            if (!remaining.isEmpty())
+                notifyOrQueue(server, player, vaultSkipped(kind, status, auction, remaining));
         }
-        deliverOrQueue(server, auction.sellerUuid, remaining);
+        deliverOrQueue(server, player, remaining);
+    }
+
+    private static Component vaultSkipped(String kind, PaymentSource.Status status, Auction auction,
+            List<ItemStack> money) {
+        String reason = switch (status) {
+            case OFFLINE -> "unloaded";
+            case BROKEN -> "missing";
+            case ONLINE -> "full";
+        };
+        return Component.translatable("message.create_hammer_bid.notify." + kind + "_vault_" + reason,
+                money.stream().mapToLong(ItemStack::getCount).sum(), auction.paymentItem.getHoverName())
+                .withStyle(ChatFormatting.RED);
     }
 
     private void deliverOrQueue(MinecraftServer server, @Nullable UUID playerUuid, List<ItemStack> stacks) {
@@ -663,16 +723,57 @@ public class AuctionManager extends SavedData {
     // Helpers
     // ------------------------------------------------------------------------
 
-    @Nullable
-    private static VaultCardData findOwnedCard(ServerPlayer player) {
-        // The server picks the card itself instead of trusting any client-supplied position.
-        for (ItemStack stack : player.getInventory().items) {
-            VaultCardData data = stack.get(ModDataComponents.VAULT_CARD_DATA.get());
-            if (data != null && data.owner().equals(player.getUUID()))
-                return data;
+    /** Everything a payment of this type may come from, in the order it is asked. */
+    private static List<PaymentSource> paymentSources(ServerPlayer bidder, PaymentSourceType type) {
+        if (type == PaymentSourceType.PLAYER_INVENTORY)
+            return List.of(new PlayerInventoryPaymentSource(bidder));
+        // The server looks for the cards itself instead of trusting any client-supplied position.
+        List<PaymentSource> vaults = new ArrayList<>();
+        for (VaultCardData card : VaultAccountCardItem.ownedCards(bidder))
+            vaults.add(new BoundVaultPaymentSource(bidder.server, card.vaultController()));
+        return vaults;
+    }
+
+    /**
+     * Takes {@code due} out of all sources together: each gives what it has, in their order, until it
+     * is paid. One reservation per source, so every part knows where it has to go back to. Empty if
+     * the sources cannot pay all of it.
+     */
+    private List<PaymentReservation> collect(ServerPlayer bidder, Auction auction, PaymentSourceType type,
+            List<PaymentSource> sources, PriceSpec due) {
+        if (sources.stream().mapToLong(source -> source.countAvailable(due)).sum() < due.count())
+            return List.of();
+        List<PaymentReservation> paid = new ArrayList<>();
+        long missing = due.count();
+        for (PaymentSource source : sources) {
+            long share = Math.min(missing, source.countAvailable(due));
+            List<ItemStack> taken = source.extract(new PriceSpec(due.template(), share));
+            if (taken.isEmpty())
+                continue;
+            paid.add(new PaymentReservation(UUID.randomUUID(), auction.auctionId, bidder.getUUID(),
+                    bidder.getName().getString(), type, source.vaultPos(), share, taken));
+            missing -= share;
         }
-        VaultCardData offhand = player.getOffhandItem().get(ModDataComponents.VAULT_CARD_DATA.get());
-        return offhand != null && offhand.owner().equals(player.getUUID()) ? offhand : null;
+        if (missing == 0)
+            return paid;
+        // Two cards of the same vault count its content twice, so the sum above can promise too much.
+        refund(bidder.server, auction, paid);
+        return List.of();
+    }
+
+    /**
+     * Why {@code sources} could not pay. An unloaded vault is named first: the money may well be
+     * in there, so "not enough items" would only be a guess.
+     */
+    private static BidResult whyUnpaid(List<PaymentSource> sources) {
+        Set<PaymentSource.Status> found = EnumSet.noneOf(PaymentSource.Status.class);
+        for (PaymentSource source : sources)
+            found.add(source.status());
+        if (found.isEmpty())
+            return BidResult.NO_CARD;
+        if (found.contains(PaymentSource.Status.OFFLINE))
+            return BidResult.VAULT_OFFLINE;
+        return found.contains(PaymentSource.Status.ONLINE) ? BidResult.INSUFFICIENT_FUNDS : BidResult.VAULT_BROKEN;
     }
 
     @Nullable
@@ -690,6 +791,16 @@ public class AuctionManager extends SavedData {
         ServerPlayer player = server.getPlayerList().getPlayer(playerUuid);
         if (player != null)
             player.displayClientMessage(message, false);
+    }
+
+    /** For messages about items in {@link #pendingClaims}: offline players read them on delivery. */
+    private void notifyOrQueue(MinecraftServer server, UUID playerUuid, Component message) {
+        if (server.getPlayerList().getPlayer(playerUuid) != null) {
+            notify(server, playerUuid, message);
+            return;
+        }
+        pendingNotices.computeIfAbsent(playerUuid, key -> new ArrayList<>()).add(message);
+        setDirty();
     }
 
     /** Distinct bidders of an auction (capped by the bid-history limit). */
@@ -754,6 +865,9 @@ public class AuctionManager extends SavedData {
         CLAIMS_CODEC.encodeStart(ops, pendingClaims)
                 .resultOrPartial(CreateHammerBid.LOGGER::error)
                 .ifPresent(tag -> nbt.put("PendingClaims", tag));
+        NOTICES_CODEC.encodeStart(ops, pendingNotices)
+                .resultOrPartial(CreateHammerBid.LOGGER::error)
+                .ifPresent(tag -> nbt.put("PendingNotices", tag));
         VaultClaim.CODEC.listOf().encodeStart(ops, List.copyOf(vaultClaims.values()))
                 .resultOrPartial(CreateHammerBid.LOGGER::error)
                 .ifPresent(tag -> nbt.put("VaultClaims", tag));
@@ -762,10 +876,14 @@ public class AuctionManager extends SavedData {
         PendingPackageEntry.CODEC.listOf().encodeStart(ops, packageEntries)
                 .resultOrPartial(CreateHammerBid.LOGGER::error)
                 .ifPresent(tag -> nbt.put("PendingPackages", tag));
+        SaleHistory.CODEC.encodeStart(ops, saleHistory)
+                .resultOrPartial(CreateHammerBid.LOGGER::error)
+                .ifPresent(tag -> nbt.put("Sales", tag));
         return nbt;
     }
 
-    private static AuctionManager load(CompoundTag nbt, HolderLookup.Provider registries) {
+    /** Reads the state back from {@link #save}; for the live instance use {@link #get}. */
+    public static AuctionManager load(CompoundTag nbt, HolderLookup.Provider registries) {
         AuctionManager manager = new AuctionManager();
         RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
         if (nbt.contains("Auctions"))
@@ -781,6 +899,11 @@ public class AuctionManager extends SavedData {
                     .resultOrPartial(CreateHammerBid.LOGGER::error)
                     .ifPresent(map -> map.forEach(
                             (uuid, stacks) -> manager.pendingClaims.put(uuid, new ArrayList<>(stacks))));
+        if (nbt.contains("PendingNotices"))
+            NOTICES_CODEC.parse(ops, nbt.get("PendingNotices"))
+                    .resultOrPartial(CreateHammerBid.LOGGER::error)
+                    .ifPresent(map -> map.forEach(
+                            (uuid, notices) -> manager.pendingNotices.put(uuid, new ArrayList<>(notices))));
         if (nbt.contains("VaultClaims"))
             VaultClaim.CODEC.listOf().parse(ops, nbt.get("VaultClaims"))
                     .resultOrPartial(CreateHammerBid.LOGGER::error)
@@ -791,6 +914,10 @@ public class AuctionManager extends SavedData {
                     .ifPresent(list -> list.forEach(entry -> manager.pendingPackages
                             .computeIfAbsent(entry.pos(), key -> new ArrayList<>())
                             .addAll(copyStacks(entry.stacks()))));
+        if (nbt.contains("Sales"))
+            SaleHistory.CODEC.parse(ops, nbt.get("Sales"))
+                    .resultOrPartial(CreateHammerBid.LOGGER::error)
+                    .ifPresent(history -> manager.saleHistory = history);
         return manager;
     }
 }

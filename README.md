@@ -18,13 +18,13 @@
 
 ## About
 
-**Create: Hammer & Bid** turns trading into a spectacle. Put an item inside an **Auction Display Case** (which merges into showcase cubes from 1x1x1 up to 3x3x3), set the payment item, starting price and duration with your **Auctioneer Ledger**, and let everyone fight over it with their **Bidder Paddles**.
+**Create: Hammer & Bid** turns trading into a spectacle. Put an item inside an **Auction Display Case** (which merges into showcase cubes from 1x1x1 up to 3x3x3), set the payment item, starting price and duration with your **Auctioneer Ledger**, and let everyone fight over it with their **Bidder Paddles**. An optional buyout price sells the item on the spot, a hidden reserve price keeps it from going too cheap, and last-second bids extend the auction so nobody gets sniped.
 
-Every bid is escrowed on the spot, so there are no empty promises: payments can come straight from the bidder's inventory, or from an Item Vault linked through a **Vault Account Card**. Outbid players are refunded automatically, and sellers can route their earnings into a receiving vault of their own.
+Every bid is escrowed on the spot, so there are no empty promises: payments can come straight from the bidder's inventory, or from one or more Item Vaults linked through **Vault Account Cards**. Raising your own bid only costs the difference, outbid players are refunded automatically, and sellers choose for every auction whether the earnings go to their inventory or into a receiving vault of their own.
 
-When the hammer falls, the prize is sealed into a golden **Auction Package** inside the attached **Auction Packing Station**. From there, Create's logistics take over: belts, funnels, chutes, chain conveyors and Frogports deliver the package straight to the winner by name, and only the winner can unwrap it.
+When the hammer falls, the prize is sealed into an **Auction Package** inside the attached **Auction Packing Station**. From there, Create's logistics take over: belts, funnels, chutes, chain conveyors and Frogports deliver the package straight to the winner by name, and only the winner can unwrap it.
 
-Display Links broadcast live bids to Display Boards, Ponder scenes explain every block in-game, and the winner keeps an **Auction Ticket** as a receipt of the sale.
+Display Links broadcast live bids, market prices and the most traded items to Display Boards, Ponder scenes explain every block in-game, and the winner keeps an **Auction Ticket** as a receipt of the sale.
 
 ## Requirements
 

@@ -28,3 +28,7 @@ jobs:
 
       - name: Build with Gradle
         run: ./gradlew build
+
+      # Fails the job when a required game test fails (the exit code is the number of failures).
+      - name: Run game tests
+        run: ./gradlew runGameTestServer

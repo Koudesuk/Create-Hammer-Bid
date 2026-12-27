@@ -5,6 +5,7 @@ import javax.annotation.Nullable;
 import com.koudesuk.createhammerbid.CreateHammerBid;
 import com.koudesuk.createhammerbid.auction.Auction;
 import com.koudesuk.createhammerbid.auction.AuctionManager;
+import com.koudesuk.createhammerbid.auction.AuctionState;
 import com.koudesuk.createhammerbid.auction.BidResult;
 import com.koudesuk.createhammerbid.auction.payment.PaymentSourceType;
 import com.koudesuk.createhammerbid.blockentity.AuctionDisplayBE;
@@ -57,7 +58,7 @@ public record PlaceBidPayload(BlockPos pos, long amount, PaymentSourceType sourc
             return;
         ItemStack paddle = BidderPaddleItem.heldPaddleOf(player);
         if (paddle == null) {
-            player.displayClientMessage(
+            PlayerFeedback.deny(player,
                     Component.translatable("message.create_hammer_bid.paddle.not_held"), true);
             return;
         }
@@ -69,19 +70,26 @@ public record PlaceBidPayload(BlockPos pos, long amount, PaymentSourceType sourc
         BidResult result = manager.tryPlaceBid(player, auction, payload.amount(), payload.sourceType());
         if (result == BidResult.SUCCESS && auction != null)
             BidderPaddleItem.joinAuction(player, paddle, auction);
-        sendFeedback(player, result, auction, payload.amount());
+        sendFeedback(player, result, auction);
+        // Bought out: there is nothing left to bid on.
+        if (result == BidResult.SUCCESS && auction != null && auction.state != AuctionState.ACTIVE)
+            player.closeContainer();
     }
 
-    public static void sendFeedback(ServerPlayer player, BidResult result, @Nullable Auction auction,
-            long amount) {
+    public static void sendFeedback(ServerPlayer player, BidResult result, @Nullable Auction auction) {
         Component message = switch (result) {
-            case SUCCESS -> Component.translatable(result.translationKey(), amount,
+            // The amount actually paid: a bid above the buyout price is capped to it.
+            case SUCCESS -> Component.translatable(result.translationKey(),
+                    auction != null ? auction.getCurrentBid() : 0,
                     auction != null ? auction.paymentItem.getHoverName() : Component.empty());
             case TOO_LOW -> Component.translatable(result.translationKey(),
                     auction != null ? auction.nextMinBid() : 0);
             default -> Component.translatable(result.translationKey());
         };
-        player.displayClientMessage(message, true);
+        if (result == BidResult.SUCCESS)
+            player.displayClientMessage(message, true);
+        else
+            PlayerFeedback.deny(player, message, true);
     }
 
 }

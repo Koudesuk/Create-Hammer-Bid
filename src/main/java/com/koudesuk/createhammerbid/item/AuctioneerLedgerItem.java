@@ -11,6 +11,7 @@ import com.koudesuk.createhammerbid.blockentity.AuctionDisplayBE;
 import com.koudesuk.createhammerbid.item.data.LedgerData;
 import com.koudesuk.createhammerbid.menu.AuctioneerControlMenu;
 import com.koudesuk.createhammerbid.network.AuctionNetwork;
+import com.koudesuk.createhammerbid.network.PlayerFeedback;
 import com.koudesuk.createhammerbid.registry.ModDataComponents;
 import com.simibubi.create.content.logistics.vault.ItemVaultBlockEntity;
 
@@ -136,7 +137,7 @@ public class AuctioneerLedgerItem extends Item {
 
         LedgerData data = bindIfNeeded(stack, player);
         if (!data.owner().equals(player.getUUID())) {
-            player.displayClientMessage(
+            PlayerFeedback.deny(player,
                     Component.translatable("message.create_hammer_bid.not_owner"), true);
             return InteractionResult.FAIL;
         }
@@ -150,7 +151,7 @@ public class AuctioneerLedgerItem extends Item {
         AuctionManager manager = AuctionManager.get(player.server);
         String boundBy = manager.tryClaimVault(vaultPos, player);
         if (boundBy != null) {
-            player.displayClientMessage(Component.translatable(
+            PlayerFeedback.deny(player, Component.translatable(
                     "message.create_hammer_bid.vault_claimed_by", boundBy), true);
             return InteractionResult.FAIL;
         }
@@ -180,6 +181,16 @@ public class AuctioneerLedgerItem extends Item {
         return data;
     }
 
+    /** The data of the player's own ledger in either hand, or null. */
+    @Nullable
+    public static LedgerData heldLedgerOf(Player player) {
+        LedgerData main = player.getMainHandItem().get(ModDataComponents.LEDGER_DATA.get());
+        if (main != null && main.owner().equals(player.getUUID()))
+            return main;
+        LedgerData off = player.getOffhandItem().get(ModDataComponents.LEDGER_DATA.get());
+        return off != null && off.owner().equals(player.getUUID()) ? off : null;
+    }
+
     /** Links the ledger to a display case (always the controller position, kept fresh on reopen). */
     public static void bindCase(ItemStack stack, LedgerData data, AuctionDisplayBE controller) {
         GlobalPos casePos = GlobalPos.of(controller.getLevel().dimension(),
@@ -206,7 +217,7 @@ public class AuctioneerLedgerItem extends Item {
         GlobalPos casePos = data.boundCase().orElseThrow();
         ServerLevel level = player.server.getLevel(casePos.dimension());
         if (level == null || !level.isLoaded(casePos.pos())) {
-            player.displayClientMessage(
+            PlayerFeedback.deny(player,
                     Component.translatable("message.create_hammer_bid.ledger.case_unloaded"), true);
             return; // keep the binding; the chunk may simply not be loaded right now
         }
@@ -218,7 +229,7 @@ public class AuctioneerLedgerItem extends Item {
 
         if (!isStillMine(player.getUUID(), controller, auction)) {
             stack.set(ModDataComponents.LEDGER_DATA.get(), data.withoutBoundCase());
-            player.displayClientMessage(
+            PlayerFeedback.deny(player,
                     Component.translatable("message.create_hammer_bid.ledger.case_unbound"), false);
             return;
         }

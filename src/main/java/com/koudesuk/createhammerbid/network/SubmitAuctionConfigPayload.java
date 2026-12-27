@@ -2,15 +2,14 @@ package com.koudesuk.createhammerbid.network;
 
 import java.util.Optional;
 
-import javax.annotation.Nullable;
-
 import com.koudesuk.createhammerbid.CreateHammerBid;
 import com.koudesuk.createhammerbid.auction.Auction;
 import com.koudesuk.createhammerbid.auction.AuctionManager;
+import com.koudesuk.createhammerbid.auction.AuctionTerms;
 import com.koudesuk.createhammerbid.blockentity.AuctionDisplayBE;
+import com.koudesuk.createhammerbid.item.AuctioneerLedgerItem;
 import com.koudesuk.createhammerbid.item.data.LedgerData;
 import com.koudesuk.createhammerbid.menu.AuctioneerControlMenu;
-import com.koudesuk.createhammerbid.registry.ModDataComponents;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -29,9 +28,11 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * Client -&gt; server: "start the auction with these settings". The block position only locates the
  * open menu; every condition is re-validated server-side (design doc 6.2). The payment template is
  * read from the menu's ghost slot, which the vanilla container click path already synced.
+ *
+ * @param payToVault whether the proceeds go to the ledger's receiving vault or to the seller
  */
-public record SubmitAuctionConfigPayload(BlockPos pos, long startPrice, long minIncrement,
-        long durationTicks) implements CustomPacketPayload {
+public record SubmitAuctionConfigPayload(BlockPos pos, AuctionTerms terms, long durationTicks, boolean payToVault)
+        implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<SubmitAuctionConfigPayload> TYPE = new CustomPacketPayload.Type<>(
             ResourceLocation.fromNamespaceAndPath(CreateHammerBid.MODID, "submit_auction_config"));
@@ -39,9 +40,9 @@ public record SubmitAuctionConfigPayload(BlockPos pos, long startPrice, long min
     public static final StreamCodec<RegistryFriendlyByteBuf, SubmitAuctionConfigPayload> STREAM_CODEC =
             StreamCodec.composite(
                     BlockPos.STREAM_CODEC, SubmitAuctionConfigPayload::pos,
-                    ByteBufCodecs.VAR_LONG, SubmitAuctionConfigPayload::startPrice,
-                    ByteBufCodecs.VAR_LONG, SubmitAuctionConfigPayload::minIncrement,
+                    AuctionTerms.STREAM_CODEC, SubmitAuctionConfigPayload::terms,
                     ByteBufCodecs.VAR_LONG, SubmitAuctionConfigPayload::durationTicks,
+                    ByteBufCodecs.BOOL, SubmitAuctionConfigPayload::payToVault,
                     SubmitAuctionConfigPayload::new);
 
     @Override
@@ -70,6 +71,11 @@ public record SubmitAuctionConfigPayload(BlockPos pos, long startPrice, long min
             fail(player, "message.create_hammer_bid.config.no_item");
             return;
         }
+        // The case may have merged into somebody else's since the menu was opened.
+        if (!controller.mayEditDisplay(player.getUUID())) {
+            fail(player, "message.create_hammer_bid.case_owned_by", controller.getOwnerName());
+            return;
+        }
         if (!controller.hasPackingStation()) {
             fail(player, "message.create_hammer_bid.config.no_station");
             return;
@@ -83,36 +89,34 @@ public record SubmitAuctionConfigPayload(BlockPos pos, long startPrice, long min
             fail(player, "message.create_hammer_bid.config.no_payment_item");
             return;
         }
-        LedgerData ledger = heldLedger(player);
+        LedgerData ledger = AuctioneerLedgerItem.heldLedgerOf(player);
         if (ledger == null) {
             fail(player, "message.create_hammer_bid.config.no_ledger");
             return;
         }
+        Optional<GlobalPos> receivingVault = payload.payToVault() ? ledger.receivingVault() : Optional.empty();
+        if (payload.payToVault() && receivingVault.isEmpty()) {
+            fail(player, "message.create_hammer_bid.config.no_receiving_vault");
+            return;
+        }
 
-        long startPrice = Mth.clamp(payload.startPrice(), 1, AuctionManager.MAX_PRICE);
-        long minIncrement = Mth.clamp(payload.minIncrement(), 1, AuctionManager.MAX_PRICE);
+        AuctionTerms terms = payload.terms().clamped();
+        if (!terms.isBuyoutValid()) {
+            fail(player, "message.create_hammer_bid.config.buyout_too_low");
+            return;
+        }
         long duration = Mth.clamp(payload.durationTicks(),
                 AuctionManager.MIN_DURATION_TICKS, AuctionManager.MAX_DURATION_TICKS);
-        Optional<GlobalPos> receivingVault = ledger.receivingVault();
 
         Auction auction = manager.createAuction(player, controller, paymentTemplate,
-                startPrice, minIncrement, duration, receivingVault);
+                terms, duration, receivingVault);
         player.displayClientMessage(Component.translatable(
                 "message.create_hammer_bid.config.started",
-                startPrice, paymentTemplate.getHoverName()), false);
+                terms.startPrice(), paymentTemplate.getHoverName()), false);
         AuctionNetwork.sendInfo(player.server, auction);
     }
 
-    @Nullable
-    private static LedgerData heldLedger(ServerPlayer player) {
-        LedgerData main = player.getMainHandItem().get(ModDataComponents.LEDGER_DATA.get());
-        if (main != null && main.owner().equals(player.getUUID()))
-            return main;
-        LedgerData off = player.getOffhandItem().get(ModDataComponents.LEDGER_DATA.get());
-        return off != null && off.owner().equals(player.getUUID()) ? off : null;
-    }
-
-    private static void fail(ServerPlayer player, String key) {
-        player.displayClientMessage(Component.translatable(key), false);
+    private static void fail(ServerPlayer player, String key, Object... args) {
+        PlayerFeedback.deny(player, Component.translatable(key, args), false);
     }
 }

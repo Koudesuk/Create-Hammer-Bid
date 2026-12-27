@@ -11,6 +11,7 @@ import com.koudesuk.createhammerbid.item.VaultAccountCardItem;
 import com.koudesuk.createhammerbid.item.data.LedgerData;
 import com.koudesuk.createhammerbid.item.data.PaddleData;
 import com.koudesuk.createhammerbid.network.AuctionNetwork;
+import com.koudesuk.createhammerbid.network.PlayerFeedback;
 import com.koudesuk.createhammerbid.registry.ModBlockEntities;
 
 import net.minecraft.core.BlockPos;
@@ -97,7 +98,7 @@ public class AuctionDisplayBlock extends Block implements EntityBlock {
         else if (stack.getItem() instanceof BidderPaddleItem)
             openBidMenu(serverPlayer, controller, stack, manager);
         else
-            serverPlayer.displayClientMessage(
+            PlayerFeedback.deny(serverPlayer,
                     Component.translatable("message.create_hammer_bid.card_hint"), true);
         return ItemInteractionResult.CONSUME;
     }
@@ -106,35 +107,35 @@ public class AuctionDisplayBlock extends Block implements EntityBlock {
             ItemStack ledgerStack, AuctionManager manager) {
         LedgerData data = AuctioneerLedgerItem.bindIfNeeded(ledgerStack, player);
         if (!data.owner().equals(player.getUUID())) {
-            player.displayClientMessage(Component.translatable("message.create_hammer_bid.not_owner"), true);
+            PlayerFeedback.deny(player, Component.translatable("message.create_hammer_bid.not_owner"), true);
             return;
         }
         Auction auction = manager.getAuction(controller.getAuctionId());
         if (auction != null && !player.getUUID().equals(auction.sellerUuid)) {
-            player.displayClientMessage(Component.translatable("message.create_hammer_bid.not_seller"), true);
+            PlayerFeedback.deny(player, Component.translatable("message.create_hammer_bid.not_seller"), true);
             return;
         }
         // An empty case is public and cannot be configured - nothing to auction yet.
         if (auction == null && controller.getDisplayedItem().isEmpty()) {
-            player.displayClientMessage(
+            PlayerFeedback.deny(player,
                     Component.translatable("message.create_hammer_bid.config.no_item"), true);
             return;
         }
         // Only whoever placed the displayed item may run its auction.
         if (auction == null && !controller.mayEditDisplay(player.getUUID())) {
-            player.displayClientMessage(Component.translatable(
+            PlayerFeedback.deny(player, Component.translatable(
                     "message.create_hammer_bid.case_owned_by", controller.getOwnerName()), true);
             return;
         }
         // New auctions need a Packing Station with room for the eventual package. Managing a
         // running or settling auction stays possible regardless.
         if (auction == null && !controller.hasPackingStation()) {
-            player.displayClientMessage(
+            PlayerFeedback.deny(player,
                     Component.translatable("message.create_hammer_bid.config.no_station"), true);
             return;
         }
         if (auction == null && controller.isStationLocked()) {
-            player.displayClientMessage(
+            PlayerFeedback.deny(player,
                     Component.translatable("message.create_hammer_bid.config.station_locked"), true);
             return;
         }
@@ -150,13 +151,13 @@ public class AuctionDisplayBlock extends Block implements EntityBlock {
             ItemStack paddleStack, AuctionManager manager) {
         PaddleData data = BidderPaddleItem.bindIfNeeded(paddleStack, player);
         if (!data.owner().equals(player.getUUID())) {
-            player.displayClientMessage(Component.translatable("message.create_hammer_bid.not_owner"), true);
+            PlayerFeedback.deny(player, Component.translatable("message.create_hammer_bid.not_owner"), true);
             return;
         }
         manager.deliverPending(player);
         Auction auction = manager.getAuction(controller.getAuctionId());
         if (auction == null) {
-            player.displayClientMessage(Component.translatable("message.create_hammer_bid.no_auction"), true);
+            PlayerFeedback.deny(player, Component.translatable("message.create_hammer_bid.no_auction"), true);
             return;
         }
 
@@ -180,7 +181,7 @@ public class AuctionDisplayBlock extends Block implements EntityBlock {
                 if (controller.isStationLocked()) {
                     // Stuffed stations (or a sale still waiting to hand over its package) freeze
                     // the case completely until logistics clears the backlog.
-                    player.displayClientMessage(
+                    PlayerFeedback.deny(player,
                             Component.translatable("message.create_hammer_bid.config.station_locked"), true);
                     return InteractionResult.CONSUME;
                 }

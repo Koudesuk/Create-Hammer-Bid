@@ -1,13 +1,19 @@
 package com.koudesuk.createhammerbid.menu;
 
+import javax.annotation.Nullable;
+
 import com.koudesuk.createhammerbid.blockentity.AuctionDisplayBE;
+import com.koudesuk.createhammerbid.network.PlayerFeedback;
 import com.koudesuk.createhammerbid.registry.ModMenus;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.SlotItemHandler;
@@ -23,8 +29,8 @@ public class AuctionDisplayMenu extends AbstractContainerMenu {
         this.player = playerInventory.player;
 
         // 1. Single Display Slot (gold-framed showcase slot of the custom GUI texture).
-        //    The recess is local x105-126 / y56-77 - both spans even, so this 16x16 box sits dead
-        //    center with a 3px margin all round; keep the recess even if the texture is redrawn.
+        //    The field inside the frame is exactly this 16x16 box, so the hover highlight fills it
+        //    (ContentGameTests checks it).
         //    Locked while an auction runs - the displayed item is the auction's subject.
         //    Placing an item claims the case for that player until the slot empties again.
         this.addSlot(new SlotItemHandler(blockEntity.getInventory(), 0, 108, 59) {
@@ -40,18 +46,12 @@ public class AuctionDisplayMenu extends AbstractContainerMenu {
 
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return !blockEntity.isDisplayLocked()
-                        && blockEntity.mayEditDisplay(player.getUUID())
-                        && blockEntity.hasPackingStation()
-                        && !blockEntity.isStationLocked()
-                        && super.mayPlace(stack);
+                return refusal(player, true) == null && super.mayPlace(stack);
             }
 
             @Override
             public boolean mayPickup(Player player) {
-                return !blockEntity.isDisplayLocked()
-                        && blockEntity.mayEditDisplay(player.getUUID())
-                        && super.mayPickup(player);
+                return refusal(player, false) == null && super.mayPickup(player);
             }
 
             @Override
@@ -87,6 +87,52 @@ public class AuctionDisplayMenu extends AbstractContainerMenu {
             return be;
         }
         throw new IllegalStateException("Block entity is not an AuctionDisplayBE at " + pos);
+    }
+
+    /**
+     * Why this player may not change the display right now, or null if they may. Only placing needs
+     * a Packing Station with room: an item can always be taken back out.
+     */
+    @Nullable
+    private Component refusal(Player player, boolean placing) {
+        if (blockEntity.isDisplayLocked())
+            return Component.translatable("message.create_hammer_bid.config.already_active");
+        if (!blockEntity.mayEditDisplay(player.getUUID()))
+            return Component.translatable("message.create_hammer_bid.case_owned_by", blockEntity.getOwnerName());
+        if (placing && !blockEntity.hasPackingStation())
+            return Component.translatable("message.create_hammer_bid.config.no_station");
+        if (placing && blockEntity.isStationLocked())
+            return Component.translatable("message.create_hammer_bid.config.station_locked");
+        return null;
+    }
+
+    /** The slot silently ignores a click it refuses, so the reason has to come from here. */
+    @Override
+    public void clicked(int slotId, int button, ClickType clickType, Player player) {
+        if (player instanceof ServerPlayer) {
+            boolean placing = triesToPlace(slotId, button, clickType, player);
+            Component reason = placing || triesToTake(slotId, clickType) ? refusal(player, placing) : null;
+            if (reason != null)
+                PlayerFeedback.deny(player, reason, true);
+        }
+        super.clicked(slotId, button, clickType, player);
+    }
+
+    private boolean triesToPlace(int slotId, int button, ClickType clickType, Player player) {
+        return switch (clickType) {
+            case PICKUP -> slotId == 0 && !getCarried().isEmpty();
+            case SWAP -> slotId == 0 && (Inventory.isHotbarSlot(button) || button == Inventory.SLOT_OFFHAND)
+                    && !player.getInventory().getItem(button).isEmpty();
+            case QUICK_MOVE -> slotId > 0 && slotId < slots.size() && slots.get(slotId).hasItem();
+            default -> false;
+        };
+    }
+
+    private boolean triesToTake(int slotId, ClickType clickType) {
+        return slotId == 0 && slots.get(0).hasItem() && switch (clickType) {
+            case PICKUP, QUICK_MOVE, SWAP, THROW -> true;
+            default -> false;
+        };
     }
 
     @Override

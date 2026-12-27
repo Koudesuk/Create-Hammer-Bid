@@ -12,8 +12,8 @@ import net.minecraft.resources.ResourceLocation;
  */
 public enum ModGuiTextures {
     AUCTION_DISPLAY("auction_display_case", 12, 18, 232, 126),
-    AUCTIONEER_LEDGER("auctioneer_ledger", 12, 13, 232, 135),
-    BIDDER_PADDLE("bidder_paddle", 9, 15, 238, 130);
+    AUCTIONEER_LEDGER("auctioneer_ledger", 12, 13, 232, 152),
+    BIDDER_PADDLE("bidder_paddle", 9, 15, 238, 148);
 
     public final ResourceLocation location;
     public final int u, v, width, height;

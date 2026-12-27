@@ -91,7 +91,7 @@ public class AuctionPonderScenes {
                 .attachKeyFrame()
                 .colored(PonderPalette.GREEN)
                 .pointAt(util.vector().topOf(stationPos))
-                .text("When time runs out, the prize is sealed into a golden Auction Package inside the station");
+                .text("When time runs out, the prize is sealed into an Auction Package inside the station");
         scene.idle(130);
 
         scene.overlay().showText(130)
@@ -174,7 +174,7 @@ public class AuctionPonderScenes {
                 .attachKeyFrame()
                 .colored(PonderPalette.GREEN)
                 .pointAt(util.vector().topOf(stationPos))
-                .text("Every finished auction seals its prize into a golden Auction Package inside the station's queue");
+                .text("Every finished auction seals its prize into an Auction Package inside the station's queue");
         scene.idle(120);
 
         scene.overlay().showText(110)

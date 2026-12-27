@@ -3,6 +3,8 @@ package com.koudesuk.createhammerbid.network;
 import com.koudesuk.createhammerbid.CreateHammerBid;
 import com.koudesuk.createhammerbid.auction.Auction;
 import com.koudesuk.createhammerbid.auction.AuctionManager;
+import com.koudesuk.createhammerbid.auction.AuctionState;
+import com.koudesuk.createhammerbid.auction.BidResult;
 import com.koudesuk.createhammerbid.blockentity.AuctionDisplayBE;
 import com.koudesuk.createhammerbid.menu.AuctioneerControlMenu;
 
@@ -52,19 +54,25 @@ public record AuctionActionPayload(BlockPos pos, byte action) implements CustomP
         if (auction == null)
             return;
         if (!player.getUUID().equals(auction.sellerUuid)) {
-            player.displayClientMessage(
+            PlayerFeedback.deny(player,
                     Component.translatable("message.create_hammer_bid.not_seller"), false);
             return;
         }
 
+        // The menu also opens on a sold auction whose package still waits for a station.
+        boolean running = auction.state == AuctionState.ACTIVE;
         if (payload.action() == CANCEL) {
             manager.cancelAuction(player.server, auction);
-            player.displayClientMessage(
-                    Component.translatable("message.create_hammer_bid.auction_cancelled"), false);
+            player.displayClientMessage(Component.translatable(running
+                    ? "message.create_hammer_bid.auction_cancelled"
+                    : "message.create_hammer_bid.sale_closed"), false);
         } else if (payload.action() == END_EARLY) {
             manager.endAuction(player.server, auction);
-            player.displayClientMessage(
-                    Component.translatable("message.create_hammer_bid.auction_ended_early"), false);
+            if (running)
+                player.displayClientMessage(
+                        Component.translatable("message.create_hammer_bid.auction_ended_early"), false);
+            else
+                PlayerFeedback.deny(player, Component.translatable(BidResult.NOT_ACTIVE.translationKey()), false);
         }
     }
 }

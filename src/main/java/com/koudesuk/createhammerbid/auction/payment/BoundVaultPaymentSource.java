@@ -2,6 +2,7 @@ package com.koudesuk.createhammerbid.auction.payment;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import javax.annotation.Nullable;
 
@@ -27,6 +28,11 @@ public class BoundVaultPaymentSource implements PaymentSource {
     public BoundVaultPaymentSource(MinecraftServer server, GlobalPos vaultPos) {
         this.server = server;
         this.vaultPos = vaultPos;
+    }
+
+    @Override
+    public Optional<GlobalPos> vaultPos() {
+        return Optional.of(vaultPos);
     }
 
     @Override

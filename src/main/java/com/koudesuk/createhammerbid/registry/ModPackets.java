@@ -12,7 +12,7 @@ public final class ModPackets {
 
     /** Registered on the mod event bus from the mod constructor. Handlers run on the main thread. */
     public static void register(final RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("1");
+        PayloadRegistrar registrar = event.registrar("2");
         registrar.playToServer(SubmitAuctionConfigPayload.TYPE, SubmitAuctionConfigPayload.STREAM_CODEC,
                 SubmitAuctionConfigPayload::handle);
         registrar.playToServer(AuctionActionPayload.TYPE, AuctionActionPayload.STREAM_CODEC,

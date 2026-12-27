@@ -15,6 +15,7 @@ import com.koudesuk.createhammerbid.block.AuctionDisplayBlock;
 import com.koudesuk.createhammerbid.blockentity.AuctionDisplayBE;
 import com.koudesuk.createhammerbid.item.data.PaddleData;
 import com.koudesuk.createhammerbid.network.PlaceBidPayload;
+import com.koudesuk.createhammerbid.network.PlayerFeedback;
 import com.koudesuk.createhammerbid.registry.ModDataComponents;
 
 import net.minecraft.ChatFormatting;
@@ -102,7 +103,7 @@ public class BidderPaddleItem extends Item {
         ItemStack stack = context.getItemInHand();
         PaddleData data = bindIfNeeded(stack, player);
         if (!data.owner().equals(player.getUUID())) {
-            player.displayClientMessage(
+            PlayerFeedback.deny(player,
                     Component.translatable("message.create_hammer_bid.not_owner"), true);
             return InteractionResult.FAIL;
         }
@@ -111,7 +112,7 @@ public class BidderPaddleItem extends Item {
         manager.deliverPending(player);
         Auction auction = manager.getAuction(controller.getAuctionId());
         if (auction == null) {
-            player.displayClientMessage(
+            PlayerFeedback.deny(player,
                     Component.translatable("message.create_hammer_bid.no_auction"), true);
             return InteractionResult.SUCCESS;
         }
@@ -120,7 +121,7 @@ public class BidderPaddleItem extends Item {
 
         long amount = auction.nextMinBid();
         BidResult result = manager.tryPlaceBid(player, auction, amount, PaymentSourceType.PLAYER_INVENTORY);
-        PlaceBidPayload.sendFeedback(player, result, auction, amount);
+        PlaceBidPayload.sendFeedback(player, result, auction);
         if (result == BidResult.SUCCESS) {
             joinAuction(player, stack, auction);
             level.playSound(null, context.getClickedPos(), SoundEvents.NOTE_BLOCK_BELL.value(),
@@ -159,13 +160,18 @@ public class BidderPaddleItem extends Item {
             paddleStack.set(ModDataComponents.PADDLE_DATA.get(), data.cleared());
             return false;
         }
-        player.displayClientMessage(
+        PlayerFeedback.deny(player,
                 Component.translatable("message.create_hammer_bid.paddle.busy"), true);
         return true;
     }
 
-    /** Joins the paddle to an auction after its first successful bid there, issuing a number. */
+    /**
+     * Joins the paddle to an auction after its first successful bid there, issuing a number. A
+     * buyout ends the auction with that very bid, which leaves nothing to join.
+     */
     public static void joinAuction(ServerPlayer player, ItemStack paddleStack, Auction auction) {
+        if (auction.state != AuctionState.ACTIVE)
+            return;
         PaddleData data = paddleStack.get(ModDataComponents.PADDLE_DATA.get());
         if (data == null || data.activeAuction().map(auction.auctionId::equals).orElse(false))
             return;

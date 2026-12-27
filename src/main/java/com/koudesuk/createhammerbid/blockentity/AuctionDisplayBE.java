@@ -489,38 +489,9 @@ public class AuctionDisplayBE extends BlockEntity implements MenuProvider {
                 int cubeSize = sizeOf.getOrDefault(pos, 1);
                 be.apply(origin, cubeSize);
             }
-            consolidateInventories(level, controllerOf);
-            migrateAuctions(level, region, controllerOf);
+            consolidateContents(level, controllerOf.keySet());
         } finally {
             recomputing = false;
-        }
-    }
-
-    /**
-     * Re-tiling may demote a controller that carries a running auction into a member of a bigger
-     * cube; the auction link must follow the item to the new controller (design doc 6.10).
-     */
-    private static void migrateAuctions(Level level, Set<BlockPos> region, Map<BlockPos, BlockPos> controllerOf) {
-        if (!(level instanceof ServerLevel serverLevel))
-            return;
-        for (BlockPos pos : region) {
-            if (!(level.getBlockEntity(pos) instanceof AuctionDisplayBE be) || be.auctionId == null)
-                continue;
-            BlockPos controllerPos = controllerOf.getOrDefault(pos, pos);
-            if (controllerPos.equals(pos))
-                continue; // still its own controller, nothing to migrate
-
-            UUID id = be.auctionId;
-            be.clearAuction();
-            AuctionManager manager = AuctionManager.get(serverLevel.getServer());
-            if (level.getBlockEntity(controllerPos) instanceof AuctionDisplayBE target
-                    && target.auctionId == null) {
-                target.setAuction(id);
-                manager.onControllerMoved(id, GlobalPos.of(serverLevel.dimension(), controllerPos.immutable()));
-            } else {
-                // Two auctions merged into one cube: refund and drop the incoming one.
-                manager.cancelAuctionById(serverLevel.getServer(), id);
-            }
         }
     }
 
@@ -611,36 +582,57 @@ public class AuctionDisplayBE extends BlockEntity implements MenuProvider {
         return b.getZ() < a.getZ() ? b : a;
     }
 
-    /** Moves displayed items from cube members into their controller, dropping any overflow. */
-    private static void consolidateInventories(Level level, Map<BlockPos, BlockPos> controllerOf) {
-        for (Map.Entry<BlockPos, BlockPos> entry : controllerOf.entrySet()) {
-            BlockPos memberPos = entry.getKey();
-            BlockPos controllerPos = entry.getValue();
-            if (memberPos.equals(controllerPos))
-                continue;
-            if (!(level.getBlockEntity(memberPos) instanceof AuctionDisplayBE memberBE))
-                continue;
+    /**
+     * Re-tiling may demote a controller into a member of a bigger cube; whatever it held moves to
+     * the new controller. Auctioned items go first, so they win the single slot over idle ones.
+     */
+    private static void consolidateContents(Level level, Set<BlockPos> cubeMembers) {
+        List<AuctionDisplayBE> members = new ArrayList<>();
+        for (BlockPos pos : cubeMembers)
+            if (level.getBlockEntity(pos) instanceof AuctionDisplayBE be && !be.isController())
+                members.add(be);
+        members.sort(Comparator.comparing(be -> be.auctionId == null)); // false sorts before true
+        for (AuctionDisplayBE member : members) {
+            AuctionDisplayBE target = member.getControllerBE();
+            if (target != null)
+                member.moveContentsTo(level, target);
+        }
+    }
 
-            ItemStack stack = memberBE.inventory.getStackInSlot(0);
-            if (stack.isEmpty())
-                continue;
+    /**
+     * Hands the displayed item, its owner and its auction over as one unit (design doc 6.10): an
+     * auction separated from its item would keep running and pay out a copy of it. If the target is
+     * taken, the unit dissolves instead - the auction is cancelled and the item drops.
+     */
+    private void moveContentsTo(Level level, AuctionDisplayBE target) {
+        ItemStack stack = inventory.getStackInSlot(0);
+        UUID auction = auctionId;
+        UUID owner = ownerUuid;
+        String name = ownerName;
+        if (stack.isEmpty() && auction == null)
+            return;
 
-            // Carry the item's ownership along with the item itself (the member used to be a
-            // controller in a previous tiling, so it may hold both).
-            UUID memberOwner = memberBE.ownerUuid;
-            String memberOwnerName = memberBE.ownerName;
-            memberBE.inventory.setStackInSlot(0, ItemStack.EMPTY);
-            if (level.getBlockEntity(controllerPos) instanceof AuctionDisplayBE controllerBE
-                    && controllerBE.inventory.getStackInSlot(0).isEmpty()) {
-                controllerBE.inventory.setStackInSlot(0, stack);
-                if (controllerBE.ownerUuid == null && memberOwner != null) {
-                    controllerBE.ownerUuid = memberOwner;
-                    controllerBE.ownerName = memberOwnerName;
-                    controllerBE.setChanged();
-                }
-            } else {
-                Containers.dropItemStack(level, controllerPos.getX(), controllerPos.getY(), controllerPos.getZ(), stack);
-            }
+        clearAuction();
+        inventory.setStackInSlot(0, ItemStack.EMPTY); // also forgets the owner
+        boolean free = target.auctionId == null && target.inventory.getStackInSlot(0).isEmpty();
+        if (free) {
+            target.inventory.setStackInSlot(0, stack);
+            target.ownerUuid = owner;
+            target.ownerName = name;
+            target.setChanged();
+        } else if (!stack.isEmpty()) {
+            BlockPos pos = target.worldPosition;
+            Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
+        }
+
+        if (auction == null || !(level instanceof ServerLevel serverLevel))
+            return;
+        AuctionManager manager = AuctionManager.get(serverLevel.getServer());
+        if (free) {
+            target.setAuction(auction);
+            manager.onControllerMoved(auction, GlobalPos.of(level.dimension(), target.worldPosition.immutable()));
+        } else {
+            manager.cancelAuctionById(serverLevel.getServer(), auction);
         }
     }
 

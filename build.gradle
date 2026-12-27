@@ -23,7 +23,7 @@ sourceSets.main.resources {
 
     // Exclude common development only resources from finalized outputs
     exclude("**/*.bbmodel") // BlockBench project files
-    exclude("src/generated/**/.cache") // datagen cache files
+    exclude("**/.cache/**") // datagen cache files; patterns start at the resource folder
 }
 
 repositories {
@@ -61,6 +61,22 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
+        // Two players on one machine, to play an auction from both sides: 'runClients' starts both.
+        // Each has its own game directory, and its own name because the UUID is made from the name.
+        client1 {
+            client()
+            gameDirectory = project.file('run/client1')
+            programArguments.addAll '--username', 'Dev1', '--width', '1280', '--height', '720'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        client2 {
+            client()
+            gameDirectory = project.file('run/client2')
+            programArguments.addAll '--username', 'Dev2', '--width', '1280', '--height', '720'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
         server {
             server()
             programArgument '--nogui'
@@ -72,6 +88,8 @@ neoForge {
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
             type = "gameTestServer"
+            // The test server saves into its world, so keep it away from the real ones in run/.
+            gameDirectory = project.file('run/gametest')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -109,6 +127,14 @@ neoForge {
             sourceSet(sourceSets.main)
         }
     }
+}
+
+// Starts both dev players. They run at the same time because the configuration cache is on
+// (gradle.properties); without it Gradle would open the second one after the first is closed.
+tasks.register('runClients') {
+    group = 'mod development'
+    description = 'Runs client1 and client2 side by side.'
+    dependsOn 'runClient1', 'runClient2'
 }
 
 // Sets up a dependency configuration called 'localRuntime'.
@@ -172,6 +198,13 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
 sourceSets.main.resources.srcDir generateModMetadata
 // To avoid having to run "generateModMetadata" manually, make it run on every project reload
 neoForge.ideSyncTask generateModMetadata
+
+// Game tests only run in the development environment; keep them out of the jar players download.
+// No other class may reference the gametest package, because it does not exist in production.
+tasks.named('jar', Jar) {
+    exclude 'com/koudesuk/createhammerbid/gametest/**'
+    exclude "data/${mod_id}/structure/gametest/**"
+}
 
 // Example configuration to allow publishing using the maven-publish plugin
 publishing {

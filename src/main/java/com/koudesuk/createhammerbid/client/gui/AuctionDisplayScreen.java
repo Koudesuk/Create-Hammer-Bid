@@ -35,8 +35,8 @@ public class AuctionDisplayScreen extends AbstractSimiContainerScreen<AuctionDis
         int x = getGuiLeft();
         int y = getGuiTop();
 
-        // Confirm sits on the silver footer strip (local y 100-121)
-        confirmButton = new IconButton(x + 206, y + 102, AllIcons.I_CONFIRM);
+        // Confirm sits on the silver footer strip (local y 98-119)
+        confirmButton = new IconButton(x + 206, y + 100, AllIcons.I_CONFIRM);
         confirmButton.withCallback(() -> minecraft.player.closeContainer());
         addRenderableWidget(confirmButton);
     }

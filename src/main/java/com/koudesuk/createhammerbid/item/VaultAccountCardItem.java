@@ -1,9 +1,11 @@
 package com.koudesuk.createhammerbid.item;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.koudesuk.createhammerbid.auction.AuctionManager;
 import com.koudesuk.createhammerbid.item.data.VaultCardData;
+import com.koudesuk.createhammerbid.network.PlayerFeedback;
 import com.koudesuk.createhammerbid.registry.ModDataComponents;
 import com.simibubi.create.content.logistics.vault.ItemVaultBlockEntity;
 
@@ -18,6 +20,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -38,6 +41,18 @@ public class VaultAccountCardItem extends Item {
         super(properties);
     }
 
+    /** The bound cards of {@code player} they carry themselves, in inventory order with the offhand last. */
+    public static List<VaultCardData> ownedCards(Player player) {
+        List<VaultCardData> cards = new ArrayList<>();
+        Inventory inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            VaultCardData data = inventory.getItem(slot).get(ModDataComponents.VAULT_CARD_DATA.get());
+            if (data != null && data.owner().equals(player.getUUID()))
+                cards.add(data);
+        }
+        return cards;
+    }
+
     /** Glint while bound to a vault. */
     @Override
     public boolean isFoil(ItemStack stack) {
@@ -53,7 +68,7 @@ public class VaultAccountCardItem extends Item {
             return InteractionResultHolder.pass(stack);
         if (!level.isClientSide) {
             if (!data.owner().equals(player.getUUID())) {
-                player.displayClientMessage(
+                PlayerFeedback.deny(player,
                         Component.translatable("message.create_hammer_bid.not_owner"), true);
                 return InteractionResultHolder.fail(stack);
             }
@@ -122,7 +137,7 @@ public class VaultAccountCardItem extends Item {
         AuctionManager manager = AuctionManager.get(player.server);
         String boundBy = manager.tryClaimVault(vaultPos, player);
         if (boundBy != null) {
-            player.displayClientMessage(Component.translatable(
+            PlayerFeedback.deny(player, Component.translatable(
                     "message.create_hammer_bid.vault_claimed_by", boundBy), true);
             return InteractionResult.FAIL;
         }

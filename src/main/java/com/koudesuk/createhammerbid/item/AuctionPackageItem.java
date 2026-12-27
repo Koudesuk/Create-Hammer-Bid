@@ -26,7 +26,7 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
- * A golden Create package produced by auction settlement. Behaves like any other Create package
+ * A Create package produced by auction settlement. Behaves like any other Create package
  * on belts, chutes, frogports and chain conveyors, but only the auction winner may unwrap it by
  * hand (machine unpacking is not restricted - machines have no player identity).
  */

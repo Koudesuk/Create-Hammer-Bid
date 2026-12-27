@@ -12,7 +12,8 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Escrowed payment for the current highest bid. A reservation existing in
+ * Escrowed payment for the current highest bid, or for a part of it: whoever raises their own bid
+ * only pays the difference, and every part returns to where it came from. A reservation existing in
  * {@code AuctionManager#reservations} means RESERVED; it is removed on refund or settlement, and
  * any items that could not be returned land in the pending-claims queue instead.
  *

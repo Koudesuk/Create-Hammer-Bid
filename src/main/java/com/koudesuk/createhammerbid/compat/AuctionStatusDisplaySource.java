@@ -6,6 +6,7 @@ import java.util.List;
 import com.koudesuk.createhammerbid.auction.Auction;
 import com.koudesuk.createhammerbid.auction.AuctionManager;
 import com.koudesuk.createhammerbid.auction.AuctionState;
+import com.koudesuk.createhammerbid.auction.ReserveStatus;
 import com.koudesuk.createhammerbid.blockentity.AuctionDisplayBE;
 import com.simibubi.create.api.behaviour.display.DisplaySource;
 import com.simibubi.create.content.redstone.displayLink.DisplayLinkContext;
@@ -44,7 +45,7 @@ public class AuctionStatusDisplaySource extends DisplaySource {
         List<MutableComponent> lines = new ArrayList<>();
         lines.add(auction.displayItem.getHoverName().copy());
         if (auction.bidHistory.isEmpty()) {
-            lines.add(translate("start", auction.startPrice, auction.paymentItem.getHoverName()));
+            lines.add(translate("start", auction.terms.startPrice(), auction.paymentItem.getHoverName()));
             lines.add(translate("no_bids"));
         } else {
             lines.add(translate("bid", auction.getCurrentBid(), auction.paymentItem.getHoverName()));
@@ -53,6 +54,11 @@ public class AuctionStatusDisplaySource extends DisplaySource {
         long remainingTicks = Math.max(0, auction.endGameTime - serverLevel.getServer().overworld().getGameTime());
         long seconds = remainingTicks / 20;
         lines.add(translate("time", String.format("%d:%02d", seconds / 60, seconds % 60)));
+        // Optional extras go last, so boards laid out for the lines above keep their rows.
+        if (auction.terms.hasBuyout())
+            lines.add(translate("buyout", auction.terms.buyoutPrice(), auction.paymentItem.getHoverName()));
+        if (auction.reserveStatus() != ReserveStatus.NONE)
+            lines.add(translate(auction.reserveStatus() == ReserveStatus.MET ? "reserve_met" : "reserve_not_met"));
 
         // Trim to what the target can actually show, most important lines first.
         int maxRows = Math.max(1, stats.maxRows());

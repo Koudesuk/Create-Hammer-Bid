@@ -186,7 +186,7 @@ public class ModDataProvider implements DataProvider {
                         createItemModelFromTemplate(name)));
             }
 
-            // Auction Package: Create's cardboard_12x10 geometry with our golden texture, so the
+            // Auction Package: Create's cardboard_12x10 geometry with our crate texture, so the
             // box renders identically to a Create package (including the package_transforms
             // parent used by belts/frogports) while staying visually distinct.
             futures.add(saveResource(cachedOutput, "models/item/auction_package.json",
@@ -220,6 +220,10 @@ public class ModDataProvider implements DataProvider {
         }
 
         if (includeServer) {
+            // Development only: build.gradle keeps structure/gametest out of the released jar.
+            futures.add(saveGameTestStructure(cachedOutput, "empty", 5, 4, 5));
+            // Fits a 14-wide drapery with its rails, and a containment chamber with its motor.
+            futures.add(saveGameTestStructure(cachedOutput, "large", 18, 14, 9));
             futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "loot_table/blocks/auction_display_case.json", AUCTION_DISPLAY_CASE_LOOT_TABLE));
             futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "loot_table/blocks/auction_packing_station.json", AUCTION_PACKING_STATION_LOOT_TABLE));
             for (GeneratedCubeBlock block : GENERATED_CUBE_BLOCKS)
@@ -230,7 +234,7 @@ public class ModDataProvider implements DataProvider {
                         createDropSelfLootTable(block.name())));
             for (GeneratedSlabBlock block : GENERATED_SLAB_BLOCKS)
                 futures.add(saveData(cachedOutput, CreateHammerBid.MODID, "loot_table/blocks/" + block.name() + ".json",
-                        createDropSelfLootTable(block.name())));
+                        createSlabLootTable(block.name())));
             for (String block : DRAPERY_INTERNAL_BLOCKS)
                 futures.add(saveData(cachedOutput, CreateHammerBid.MODID,
                         "loot_table/blocks/" + block + ".json", EMPTY_BLOCK_LOOT_TABLE));
@@ -431,11 +435,30 @@ public class ModDataProvider implements DataProvider {
         return list;
     }
 
+    /** Blank canvas for the game tests, which place every block they need themselves. */
+    private CompletableFuture<?> saveGameTestStructure(CachedOutput cachedOutput, String name,
+            int sizeX, int sizeY, int sizeZ) {
+        CompoundTag root = new CompoundTag();
+        root.put("size", intList(sizeX, sizeY, sizeZ));
+        root.put("entities", new ListTag());
+        root.put("palette", new ListTag());
+        root.put("blocks", new ListTag());
+        root.putInt("DataVersion", 3955); // 1.21.1
+        return saveStructure(cachedOutput, output.getOutputFolder(PackOutput.Target.DATA_PACK)
+                .resolve(CreateHammerBid.MODID)
+                .resolve("structure/gametest")
+                .resolve(name + ".nbt"), root);
+    }
+
     private CompletableFuture<?> savePonderStructure(CachedOutput cachedOutput, String name, CompoundTag structure) {
-        Path outputPath = output.getOutputFolder(PackOutput.Target.RESOURCE_PACK)
+        return saveStructure(cachedOutput, output.getOutputFolder(PackOutput.Target.RESOURCE_PACK)
                 .resolve(CreateHammerBid.MODID)
                 .resolve("ponder")
-                .resolve(name + ".nbt");
+                .resolve(name + ".nbt"), structure);
+    }
+
+    private static CompletableFuture<?> saveStructure(CachedOutput cachedOutput, Path outputPath,
+            CompoundTag structure) {
         return CompletableFuture.runAsync(() -> {
             try {
                 ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -998,6 +1021,42 @@ public class ModDataProvider implements DataProvider {
         for (int value : values)
             array.add(value);
         return array;
+    }
+
+    /** A double slab drops both of its slabs, like the vanilla ones. */
+    private static String createSlabLootTable(String blockName) {
+        return """
+                {
+                  "type": "minecraft:block",
+                  "pools": [
+                    {
+                      "rolls": 1,
+                      "entries": [
+                        {
+                          "type": "minecraft:item",
+                          "name": "%s:%s",
+                          "functions": [
+                            {
+                              "function": "minecraft:set_count",
+                              "count": 2,
+                              "conditions": [
+                                {
+                                  "condition": "minecraft:block_state_property",
+                                  "block": "%s:%s",
+                                  "properties": { "type": "double" }
+                                }
+                              ]
+                            },
+                            {
+                              "function": "minecraft:explosion_decay"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+                """.formatted(CreateHammerBid.MODID, blockName, CreateHammerBid.MODID, blockName);
     }
 
     /** Doors drop one item, from the lower half only. */
@@ -2157,7 +2216,7 @@ public class ModDataProvider implements DataProvider {
 
     /**
      * Geometry copied from create:models/item/package/cardboard_12x10.json (Create is MIT
-     * licensed) with the textures swapped for our golden recolour.
+     * licensed) with the textures swapped for our own.
      */
     private static final String AUCTION_PACKAGE_ITEM_MODEL = """
             {

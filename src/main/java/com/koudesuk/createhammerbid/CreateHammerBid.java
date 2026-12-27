@@ -140,11 +140,15 @@ public class CreateHammerBid {
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
-        // Attach our display source to the display case so Display Links list "Auction Status".
+        // Attach our display sources to the display case so Display Links let players pick one.
         // BY_BLOCK_ENTITY is a plain registry map - mutate it on the main thread only.
         event.enqueueWork(() -> {
             DisplaySource.BY_BLOCK_ENTITY.add(
                     ModBlockEntities.AUCTION_DISPLAY_CASE.get(), ModDisplaySources.AUCTION_STATUS.get());
+            DisplaySource.BY_BLOCK_ENTITY.add(
+                    ModBlockEntities.AUCTION_DISPLAY_CASE.get(), ModDisplaySources.MARKET_PRICE.get());
+            DisplaySource.BY_BLOCK_ENTITY.add(
+                    ModBlockEntities.AUCTION_DISPLAY_CASE.get(), ModDisplaySources.MARKET_BOARD.get());
             MovementBehaviour.REGISTRY.register(ModBlocks.DRAPERY_HEAD.get(), new DraperyHeadMovementBehaviour());
 
             // Base stress impact of the chamber core; the BE adds a volume-scaled surcharge on

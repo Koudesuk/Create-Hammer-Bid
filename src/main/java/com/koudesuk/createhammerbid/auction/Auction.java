@@ -31,13 +31,11 @@ public class Auction {
     public ItemStack displayItem;
     /** Payment item template, always count 1. */
     public final ItemStack paymentItem;
-    public final long startPrice;
-    public final long minIncrement;
-    @Nullable
-    public UUID currentReservationId;
+    public final AuctionTerms terms;
     public Optional<GlobalPos> sellerReceivingVault;
     public final long startGameTime;
-    public final long endGameTime;
+    /** Pushed back by late bids, see {@code antiSnipeSeconds} in the config. */
+    public long endGameTime;
     public AuctionState state;
     /** True once the display case slot has been emptied after the sale. */
     public boolean displayCleared;
@@ -52,9 +50,7 @@ public class Auction {
             Codec.STRING.fieldOf("seller_name").forGetter(a -> a.sellerName),
             ItemStack.OPTIONAL_CODEC.fieldOf("display_item").forGetter(a -> a.displayItem),
             ItemStack.CODEC.fieldOf("payment_item").forGetter(a -> a.paymentItem),
-            Codec.LONG.fieldOf("start_price").forGetter(a -> a.startPrice),
-            Codec.LONG.fieldOf("min_increment").forGetter(a -> a.minIncrement),
-            UUIDUtil.CODEC.optionalFieldOf("reservation").forGetter(a -> Optional.ofNullable(a.currentReservationId)),
+            AuctionTerms.MAP_CODEC.forGetter(a -> a.terms),
             GlobalPos.CODEC.optionalFieldOf("receiving_vault").forGetter(a -> a.sellerReceivingVault),
             Codec.LONG.fieldOf("start_time").forGetter(a -> a.startGameTime),
             Codec.LONG.fieldOf("end_time").forGetter(a -> a.endGameTime),
@@ -65,8 +61,8 @@ public class Auction {
     ).apply(instance, Auction::new));
 
     public Auction(UUID auctionId, GlobalPos displayCasePos, UUID sellerUuid, String sellerName,
-            ItemStack displayItem, ItemStack paymentItem, long startPrice, long minIncrement,
-            Optional<UUID> currentReservationId, Optional<GlobalPos> sellerReceivingVault,
+            ItemStack displayItem, ItemStack paymentItem, AuctionTerms terms,
+            Optional<GlobalPos> sellerReceivingVault,
             long startGameTime, long endGameTime, AuctionState state, boolean displayCleared,
             int nextPaddleNumber, List<Bid> bidHistory) {
         this.auctionId = auctionId;
@@ -75,9 +71,7 @@ public class Auction {
         this.sellerName = sellerName;
         this.displayItem = displayItem;
         this.paymentItem = paymentItem;
-        this.startPrice = startPrice;
-        this.minIncrement = minIncrement;
-        this.currentReservationId = currentReservationId.orElse(null);
+        this.terms = terms;
         this.sellerReceivingVault = sellerReceivingVault;
         this.startGameTime = startGameTime;
         this.endGameTime = endGameTime;
@@ -107,7 +101,11 @@ public class Auction {
 
     /** Smallest amount the next bid must reach. */
     public long nextMinBid() {
-        return bidHistory.isEmpty() ? startPrice : getCurrentBid() + minIncrement;
+        return terms.nextMinBid(getCurrentBid());
+    }
+
+    public ReserveStatus reserveStatus() {
+        return terms.reserveStatus(getCurrentBid());
     }
 
     public void pushBid(Bid bid) {

@@ -3,13 +3,16 @@ package com.koudesuk.createhammerbid.menu;
 import com.koudesuk.createhammerbid.auction.Auction;
 import com.koudesuk.createhammerbid.auction.AuctionManager;
 import com.koudesuk.createhammerbid.blockentity.AuctionDisplayBE;
+import com.koudesuk.createhammerbid.network.PlayerFeedback;
 import com.koudesuk.createhammerbid.registry.ModMenus;
 import com.simibubi.create.foundation.gui.menu.GhostItemMenu;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
@@ -70,16 +73,16 @@ public class AuctioneerControlMenu extends GhostItemMenu<AuctionDisplayBE> {
 
     /**
      * Item area of the small gold-framed square on the custom ledger GUI texture (the big square
-     * above it showcases the displayed item instead). The recess is local x195-210 / y80-95, i.e.
+     * above it showcases the displayed item instead). The recess is local x195-210 / y91-106, i.e.
      * exactly the 16x16 a vanilla slot occupies - keep it that way: the hover highlight is drawn
      * over the same box, so any mismatch spills visibly onto the gold frame.
      */
     public static final int GHOST_SLOT_X = 195;
-    public static final int GHOST_SLOT_Y = 80;
+    public static final int GHOST_SLOT_Y = 91;
 
     @Override
     protected void addSlots() {
-        addPlayerSlots(36, 155);
+        addPlayerSlots(36, 172);
         addSlot(new SlotItemHandler(ghostInventory, 0, GHOST_SLOT_X, GHOST_SLOT_Y));
     }
 
@@ -89,8 +92,12 @@ public class AuctioneerControlMenu extends GhostItemMenu<AuctionDisplayBE> {
     @Override
     public void clicked(int slotId, int dragType, ClickType clickType, Player player) {
         // The payment item is immutable while the auction runs (design doc 6.7).
-        if (slotId >= 36 && isLocked())
+        if (slotId >= 36 && isLocked()) {
+            if (player instanceof ServerPlayer)
+                PlayerFeedback.deny(player,
+                        Component.translatable("message.create_hammer_bid.config.already_active"), true);
             return;
+        }
         super.clicked(slotId, dragType, clickType, player);
     }
 
